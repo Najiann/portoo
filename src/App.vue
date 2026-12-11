@@ -1,619 +1,567 @@
 <template>
   <div class="portfolio-root" :data-theme="currentTheme">
-    <!-- Skip link for accessibility -->
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
-    <!-- Sticky Navigation Bar -->
-    <header class="site-header">
+    <!-- Top Scroll Hairline -->
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-fill" :style="{ width: scrollProgress + '%' }"></div>
+    </div>
+
+    <!-- MINIMALIST HEADER (Reference Style) -->
+    <header class="site-header" :class="{ scrolled: scrollY > 18 }">
       <div class="header-inner">
-        <!-- Brand Wordmark -->
-        <a href="#about" class="brand-link" aria-label="Jihan Aulia Portofolio">
-          <span 
-            @click.stop.prevent="handleMonogramClick" 
-            class="brand-symbol" 
-            title="Klik 5x untuk akses admin"
-          >&gt;_</span>
-          <div class="brand-text">
-            <span class="brand-name">Jihan Aulia</span>
-            <span class="brand-sub">Automation &amp; Web</span>
-          </div>
-        </a>
-
-        <!-- Desktop Navigation Links -->
-        <nav class="desktop-nav" aria-label="Navigasi Utama">
-          <a href="#about" class="nav-item">Tentang</a>
-          <a href="#workflow" class="nav-item">Alur Kerja</a>
-          <a href="#experience" class="nav-item">Pengalaman</a>
-          <a href="#skills" class="nav-item">Keahlian</a>
-          <a href="#certificates" class="nav-item">Sertifikat</a>
-          <a href="#projects" class="nav-item">Proyek</a>
-          <a href="#contact" class="nav-item">Kontak</a>
-        </nav>
-
-        <!-- Header Actions -->
-        <div class="header-actions">
-          <!-- Theme Toggle -->
-          <button 
-            @click="toggleTheme" 
-            class="action-btn theme-toggle-btn"
-            :aria-label="currentTheme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'"
-            :title="currentTheme === 'dark' ? 'Tema Terang' : 'Tema Gelap'"
+        <div class="header-left">
+          <button
+            @click="handleMonogramClick"
+            class="header-avatar-btn"
+            aria-label="Foto profil Jihan Aulia"
+            title="Jihan Aulia"
           >
-            <span class="btn-icon" aria-hidden="true">{{ currentTheme === 'dark' ? '☀️' : '🌙' }}</span>
-            <span class="btn-text">{{ currentTheme === 'dark' ? 'Light' : 'Dark' }}</span>
+            <img
+              v-if="!avatarFailed"
+              :src="profileAvatarUrl"
+              alt="Foto profil Jihan Aulia"
+              class="header-avatar-img"
+              @error="avatarFailed = true"
+            />
+            <span v-else class="header-avatar-fallback">JA</span>
           </button>
 
-          <!-- Admin Panel Button (Authorized Only) -->
-          <button 
-            v-if="isAdminAuthorized"
-            @click="openAdminModal" 
-            class="action-btn admin-toggle-btn"
-            aria-label="Buka Panel Kelola Sertifikat"
-            title="Kelola data sertifikat via panel admin"
+          <button
+            @click="copyEmail"
+            class="header-email-link"
+            :title="copySuccess ? 'Email tersalin!' : 'Klik untuk menyalin email'"
           >
-            <span class="btn-icon" aria-hidden="true">⚙️</span>
-            <span class="btn-text">Admin</span>
-            <span v-if="certificates.length > 0" class="badge-count">{{ certificates.length }}</span>
-          </button>
-
-          <!-- Mobile Hamburger Toggle -->
-          <button 
-            @click="isMobileMenuOpen = !isMobileMenuOpen" 
-            class="mobile-menu-btn"
-            :aria-expanded="isMobileMenuOpen"
-            aria-label="Buka menu navigasi"
-          >
-            <span class="hamburger-line" :class="{ 'open': isMobileMenuOpen }"></span>
-            <span class="hamburger-line" :class="{ 'open': isMobileMenuOpen }"></span>
-            <span class="hamburger-line" :class="{ 'open': isMobileMenuOpen }"></span>
+            {{ copySuccess ? 'Email tersalin!' : 'jihanaulia2408@gmail.com' }}
           </button>
         </div>
-      </div>
 
-      <!-- Mobile Dropdown Navigation -->
-      <nav v-if="isMobileMenuOpen" class="mobile-nav" aria-label="Navigasi Mobile">
-        <a href="#about" @click="isMobileMenuOpen = false" class="mobile-nav-link">Tentang</a>
-        <a href="#workflow" @click="isMobileMenuOpen = false" class="mobile-nav-link">Alur Kerja (n8n)</a>
-        <a href="#experience" @click="isMobileMenuOpen = false" class="mobile-nav-link">Pengalaman &amp; Pendidikan</a>
-        <a href="#skills" @click="isMobileMenuOpen = false" class="mobile-nav-link">Keahlian</a>
-        <a href="#certificates" @click="isMobileMenuOpen = false" class="mobile-nav-link">Sertifikat</a>
-        <a href="#projects" @click="isMobileMenuOpen = false" class="mobile-nav-link">Proyek GitHub</a>
-        <a href="#contact" @click="isMobileMenuOpen = false" class="mobile-nav-link">Hubungi Saya</a>
-      </nav>
+        <div class="header-right">
+          <button
+            v-if="isAdminAuthorized"
+            @click="openAdminModal"
+            class="pill-action-btn admin-pill-btn"
+            aria-label="Buka Panel Admin"
+          >
+            Admin ({{ certificates.length }})
+          </button>
+
+          <button
+            @click="toggleTheme"
+            class="icon-circle-btn"
+            :aria-label="currentTheme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'"
+            :title="currentTheme === 'dark' ? 'Mode Terang' : 'Mode Gelap'"
+          >
+            <span v-if="currentTheme === 'dark'" aria-hidden="true">☀</span>
+            <span v-else aria-hidden="true">☾</span>
+          </button>
+
+          <div class="menu-anchor">
+            <button
+              @click="isMenuOpen = !isMenuOpen"
+              class="icon-circle-btn"
+              :aria-expanded="isMenuOpen"
+              aria-label="Menu navigasi"
+            >
+              <span class="hamburger-bars" :class="{ open: isMenuOpen }">
+                <span></span>
+                <span></span>
+              </span>
+            </button>
+
+            <Transition name="popover">
+              <nav v-if="isMenuOpen" class="floating-nav" aria-label="Navigasi Utama">
+                <a href="#bento-overview" @click="isMenuOpen = false" class="floating-nav-link">Ringkasan</a>
+                <a href="#workflow" @click="isMenuOpen = false" class="floating-nav-link">Cara Kerja &amp; n8n</a>
+                <a href="#projects" @click="isMenuOpen = false" class="floating-nav-link">Proyek Pilihan</a>
+                <a href="#skills" @click="isMenuOpen = false" class="floating-nav-link">Keahlian &amp; Sertifikat</a>
+                <a href="#contact" @click="isMenuOpen = false" class="floating-nav-link">Kontak</a>
+              </nav>
+            </Transition>
+          </div>
+        </div>
+      </div>
     </header>
 
-    <!-- Main Content -->
-    <main id="main-content" class="content-wrapper">
+    <main id="main-content" class="page-container">
+      <!-- HERO SECTION (Signature Reference Layout) -->
+      <section class="hero-section">
+        <div class="hero-inner">
+          <h1 class="hero-statement">
+            <span class="hero-line hero-anim" style="--delay: 0ms">
+              <span>Hai, saya</span>
+              <span class="inline-avatar-wrap" title="Jihan Aulia">
+                <img
+                  v-if="!avatarFailed"
+                  :src="profileAvatarUrl"
+                  alt="Foto profil Jihan Aulia"
+                  class="inline-avatar-img"
+                  @error="avatarFailed = true"
+                />
+                <span v-else class="inline-avatar-fallback">JA</span>
+              </span>
+              <span>Jihan Aulia!</span>
+            </span>
 
-      <!-- ===================================================================
-           1. HERO SECTION
-           Clean 2-column layout: Clear intro statement + Authentic Developer Card
-           =================================================================== -->
-      <section id="about" class="section hero-section">
-        <div class="hero-grid">
-          <!-- Left Column: Primary Copy & Actions -->
-          <div class="hero-copy">
-            <div class="availability-pill">
-              <span class="status-indicator-dot"></span>
-              <span class="availability-text">Tersedia untuk Magang, Full-Time &amp; Freelance</span>
-            </div>
+            <span class="hero-line hero-anim" style="--delay: 90ms">
+              <span class="muted-word">Mahasiswa</span>
+              <span>Informatika</span>
+              <span class="muted-word">&amp;</span>
+            </span>
 
-            <h1 class="hero-heading">
-              Membangun Sistem Web &amp; Automasi Alur Kerja Bisnis
-            </h1>
+            <span class="hero-line hero-anim" style="--delay: 180ms">
+              <span class="accent-word">Web &amp; Automasi.</span>
+              <a href="#contact" class="collab-badge">
+                <span>Siap Berkolaborasi</span>
+                <span class="collab-arrow" aria-hidden="true">↗</span>
+              </a>
+            </span>
+          </h1>
 
-            <p class="hero-description">
-              Halo, saya <strong>Jihan Aulia</strong>. Mahasiswa <strong>S1 Informatika Universitas Nusa Mandiri</strong> dengan fokus keahlian pada 
-              <strong>workflow automation (n8n)</strong>, integrasi webhook &amp; bot WhatsApp, serta pengembangan aplikasi web terstruktur 
-              (<strong>Laravel, PHP, Vue</strong>). Menggabungkan teori ilmu komputer dengan pengalaman praktis menangani operasional digital industri.
+          <div class="hero-cta-row hero-anim" style="--delay: 260ms">
+            <a href="#contact" class="btn-pill-dark">
+              <span>Hubungi Saya</span>
+            </a>
+
+            <p class="hero-cta-note">
+              Mahasiswa S1 Universitas Nusa Mandiri — silakan jelajahi karya pilihan dan alur kerja saya.
             </p>
-
-            <div class="hero-actions">
-              <a href="#projects" class="btn btn-primary">
-                <span>Eksplorasi Proyek</span>
-                <span class="btn-arrow">→</span>
-              </a>
-              <a href="#workflow" class="btn btn-secondary">
-                <span>Simulasi Alur n8n</span>
-              </a>
-              <a href="#contact" class="btn btn-ghost">
-                <span>Hubungi Langsung</span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Right Column: Authentic Developer Summary Card (Clean, no tacky emojis) -->
-          <div class="hero-dev-card">
-            <div class="dev-card-header">
-              <div class="dev-header-info">
-                <h2 class="dev-name">Jihan Aulia</h2>
-                <p class="dev-role">S1 Informatika · Universitas Nusa Mandiri</p>
-              </div>
-              <span class="dev-status-tag">Mahasiswa Aktif</span>
-            </div>
-
-            <div class="dev-summary-list">
-              <div class="dev-summary-row">
-                <span class="row-term">Pendidikan</span>
-                <span class="row-detail">S1 Informatika, Univ. Nusa Mandiri</span>
-              </div>
-              <div class="dev-summary-row">
-                <span class="row-term">Fokus Bidang</span>
-                <span class="row-detail">Workflow Automation &amp; Web Dev</span>
-              </div>
-              <div class="dev-summary-row">
-                <span class="row-term">Tools Automasi</span>
-                <span class="row-detail">n8n, Webhook, REST API, WA Gateway</span>
-              </div>
-              <div class="dev-summary-row">
-                <span class="row-term">Stack Web</span>
-                <span class="row-detail">Laravel, PHP, Vue 3, CodeIgniter, MySQL</span>
-              </div>
-              <div class="dev-summary-row">
-                <span class="row-term">Data &amp; Python</span>
-                <span class="row-detail">Python, Pandas, SQL, Supervised ML</span>
-              </div>
-              <div class="dev-summary-row">
-                <span class="row-term">Ketersediaan</span>
-                <span class="row-detail">Magang, Freelance &amp; Posisi Tech</span>
-              </div>
-            </div>
-
-            <div class="dev-card-tags">
-              <span class="tech-pill">n8n</span>
-              <span class="tech-pill">Laravel</span>
-              <span class="tech-pill">PHP</span>
-              <span class="tech-pill">Vue 3</span>
-              <span class="tech-pill">Python</span>
-              <span class="tech-pill">MySQL</span>
-              <span class="tech-pill">Git</span>
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- ===================================================================
-           2. WORKFLOW AUTOMATION VISUALIZER
-           Clean 4-step interactive pipeline explorer
-           =================================================================== -->
-      <section id="workflow" class="section workflow-section">
-        <div class="section-header">
-          <span class="section-tag">Studi Kasus Interaktif</span>
-          <h2 class="section-title">Visualisasi Alur Automasi (n8n Pipeline)</h2>
-          <p class="section-lead">
-            Simulasi interaktif dari arsitektur automasi yang pernah saya bangun di PT Mafi Global Asia 
-            untuk menyinkronkan data pesanan, CRM, dan notifikasi WhatsApp secara instan tanpa input manual.
-          </p>
-        </div>
+      <!-- TOP BENTO GRID (3 Columns matching reference cards) -->
+      <section
+        id="bento-overview"
+        class="bento-top-grid reveal-block"
+        :class="{ 'is-visible': visibleSections.overview }"
+        data-reveal="overview"
+      >
+        <!-- CARD 1: PENGALAMAN & PENDIDIKAN (Vertical Timeline) -->
+        <article class="bento-card experience-card">
+          <div class="bento-pill-tag">Pengalaman</div>
 
-        <div class="pipeline-container">
-          <!-- Step Selector Bar -->
-          <div class="step-navigator" role="tablist" aria-label="Langkah Alur Kerja">
-            <button 
-              v-for="(step, idx) in workflowSteps" 
+          <div class="timeline-scroll-wrap">
+            <ul class="timeline-list">
+              <li class="timeline-item is-current">
+                <span class="tl-dot" aria-hidden="true"></span>
+                <div class="tl-body">
+                  <div class="tl-title">S1 Informatika · Univ. Nusa Mandiri</div>
+                  <div class="tl-meta">Sekarang · Mahasiswa Aktif</div>
+                </div>
+              </li>
+
+              <li class="timeline-item">
+                <span class="tl-dot" aria-hidden="true"></span>
+                <div class="tl-body">
+                  <div class="tl-title">Digital Support Intern · PT Mafi Global Asia</div>
+                  <div class="tl-meta">2025 – 2026 · Magang Industri · n8n &amp; CRM</div>
+                </div>
+              </li>
+
+              <li class="timeline-item">
+                <span class="tl-dot" aria-hidden="true"></span>
+                <div class="tl-body">
+                  <div class="tl-title">Machine Learning Cohort · Dicoding x DBS</div>
+                  <div class="tl-meta">2025 · Full Graduate · Python &amp; SQL</div>
+                </div>
+              </li>
+
+              <li class="timeline-item">
+                <span class="tl-dot" aria-hidden="true"></span>
+                <div class="tl-body">
+                  <div class="tl-title">Rekayasa Perangkat Lunak · SMK RPL</div>
+                  <div class="tl-meta">2025 · Lulusan Terverifikasi · PHP &amp; Laravel</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- CARD 2: FANNED STACK SHOWCASE (Matches middle fanned cards!) -->
+        <article class="bento-card stack-fan-card">
+          <div class="bento-pill-tag">Fokus Keahlian</div>
+
+          <div class="fan-stage" aria-hidden="true">
+            <div class="fan-tile fan-left">
+              <span class="fan-kicker">WEB</span>
+              <strong class="fan-main">Laravel<br />&amp; Vue</strong>
+            </div>
+            <div class="fan-tile fan-center">
+              <span class="fan-kicker">AUTOMATION</span>
+              <strong class="fan-main">n8n +<br />WhatsApp</strong>
+              <span class="fan-sub-badge">Webhook · CRM</span>
+            </div>
+            <div class="fan-tile fan-right">
+              <span class="fan-kicker">DATA</span>
+              <strong class="fan-main">Python<br />&amp; SQL</strong>
+            </div>
+          </div>
+
+          <div class="stack-fan-footer">
+            <div class="stack-fan-title">Automasi &amp; Web Stack</div>
+            <a href="#workflow" class="stack-fan-link">
+              <span class="orange-play-icon" aria-hidden="true">▶</span>
+              <span>Lihat simulasi alur n8n</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- CARD 3: SERTIFIKASI SPOTLIGHT (Matches "What I'm reading" card!) -->
+        <article class="bento-card cert-spotlight-card">
+          <div class="bento-card-top">
+            <div class="bento-pill-tag">Sertifikat</div>
+            <div v-if="certificates.length > 1" class="mini-pager">
+              <button @click="prevCertSpotlight" class="mini-pager-btn" aria-label="Sertifikat sebelumnya">←</button>
+              <span class="mini-pager-count">{{ activeCertIndex + 1 }}/{{ certificates.length }}</span>
+              <button @click="nextCertSpotlight" class="mini-pager-btn" aria-label="Sertifikat berikutnya">→</button>
+            </div>
+          </div>
+
+          <div v-if="activeSpotlightCert" class="cert-spotlight-body">
+            <Transition name="fade-slide" mode="out-in">
+              <div :key="activeSpotlightCert.id" class="cert-spotlight-copy">
+                <h3 class="cert-spot-title">{{ activeSpotlightCert.title }}</h3>
+                <p class="cert-spot-issuer">{{ activeSpotlightCert.issuer }}</p>
+              </div>
+            </Transition>
+
+            <button
+              @click="selectCertificate(activeSpotlightCert)"
+              class="cert-book-preview"
+              title="Klik untuk lihat detail sertifikat"
+            >
+              <div class="cert-book-spine"></div>
+              <div class="cert-book-face">
+                <span class="cert-book-year">{{ activeSpotlightCert.year }}</span>
+                <span class="cert-book-cat">{{ activeSpotlightCert.category }}</span>
+                <span class="cert-book-cta">Lihat detail →</span>
+              </div>
+            </button>
+          </div>
+
+          <div v-else class="empty-inline">
+            <span>Belum ada sertifikat.</span>
+            <button @click="resetDefaultCertificates" class="inline-text-action">Muat Bawaan</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- SECOND BENTO ROW: LOCATION MAP + INTERACTIVE N8N WORKFLOW ("How I work") -->
+      <section
+        id="workflow"
+        class="bento-mid-grid reveal-block"
+        :class="{ 'is-visible': visibleSections.workflow }"
+        data-reveal="workflow"
+      >
+        <!-- LEFT: DEPOK LOCATION MAP CARD -->
+        <article class="bento-card map-card">
+          <div class="bento-pill-tag floating-map-tag">Lokasi</div>
+
+          <div class="stylized-map" aria-hidden="true">
+            <svg viewBox="0 0 320 260" class="map-svg" preserveAspectRatio="xMidYMid slice">
+              <g stroke="currentColor" stroke-opacity="0.09" stroke-width="1.2" fill="none">
+                <path d="M-10 40 Q 90 55 180 25 T 340 50" />
+                <path d="M-10 110 Q 110 95 210 130 T 340 105" />
+                <path d="M-10 185 Q 130 210 230 165 T 340 195" />
+                <path d="M55 -10 Q 75 90 45 170 T 70 270" />
+                <path d="M155 -10 Q 140 105 175 185 T 150 270" />
+                <path d="M245 -10 Q 260 110 230 190 T 265 270" />
+              </g>
+            </svg>
+
+            <div class="map-pin-cluster">
+              <span class="map-radar-ring"></span>
+              <span class="map-pin-core"></span>
+            </div>
+          </div>
+
+          <div class="map-caption-bar">
+            <strong>Depok, Jawa Barat</strong>
+            <span>Univ. Nusa Mandiri · Remote / On-site</span>
+          </div>
+        </article>
+
+        <!-- RIGHT: INTERACTIVE WORKFLOW ("Cara Kerja · n8n") -->
+        <article class="bento-card how-work-card">
+          <div class="bento-card-top">
+            <div class="bento-pill-tag">Cara Kerja · n8n</div>
+            <button
+              @click="toggleWorkflowPlayback"
+              class="sim-pill-btn"
+              :class="{ playing: isWorkflowPlaying }"
+            >
+              <span v-if="isWorkflowPlaying" class="sim-live-dot" aria-hidden="true"></span>
+              <span>{{ isWorkflowPlaying ? 'Jeda Simulasi' : 'Putar Alur Otomatis' }}</span>
+            </button>
+          </div>
+
+          <div class="wf-progress-rail" aria-hidden="true">
+            <div
+              class="wf-progress-bar"
+              :style="{ width: ((activeWorkflowIndex + 1) / workflowSteps.length) * 100 + '%' }"
+            ></div>
+          </div>
+
+          <div class="wf-step-pills" role="tablist" aria-label="Tahap Pipeline n8n">
+            <button
+              v-for="(step, idx) in workflowSteps"
               :key="step.id"
-              @click="activeWorkflowIndex = idx"
-              class="step-nav-btn"
-              :class="{ 'active': activeWorkflowIndex === idx }"
+              @click="selectWorkflowStep(idx)"
+              class="wf-step-pill"
+              :class="{ active: activeWorkflowIndex === idx }"
               role="tab"
               :aria-selected="activeWorkflowIndex === idx"
             >
-              <div class="step-index">0{{ idx + 1 }}</div>
-              <div class="step-text">
-                <span class="step-role-label">{{ step.role }}</span>
-                <strong class="step-name-label">{{ step.name }}</strong>
-              </div>
+              <span class="wf-step-num">0{{ idx + 1 }}</span>
+              <span>{{ step.shortName }}</span>
             </button>
           </div>
 
-          <!-- Active Step Detail Card -->
-          <div class="pipeline-card" role="tabpanel">
-            <div class="pipeline-card-top">
-              <div class="pipeline-meta">
-                <span class="node-type-pill">{{ currentWorkflow.type }}</span>
-                <h3 class="pipeline-active-title">{{ currentWorkflow.name }}</h3>
-              </div>
-              <p class="pipeline-desc">{{ currentWorkflow.description }}</p>
-            </div>
-
-            <!-- Code Comparison Boxes -->
-            <div class="code-comparison-grid">
-              <div class="code-box">
-                <div class="code-box-header">
-                  <span class="code-label">Input Payload / Trigger</span>
-                  <span class="code-tag">JSON</span>
+          <Transition name="panel-slide" mode="out-in">
+            <div :key="currentWorkflow.id" class="wf-stage-body" role="tabpanel">
+              <div class="wf-stage-header">
+                <div>
+                  <span class="wf-node-badge">{{ currentWorkflow.type }}</span>
+                  <h3 class="wf-stage-title">{{ currentWorkflow.name }}</h3>
                 </div>
-                <pre class="code-content"><code>{{ currentWorkflow.inputSample }}</code></pre>
+                <p class="wf-stage-impact">{{ currentWorkflow.impact }}</p>
               </div>
 
-              <div class="code-box">
-                <div class="code-box-header">
-                  <span class="code-label">Operasi Node &amp; Output</span>
-                  <span class="code-tag">Response</span>
+              <div class="wf-io-pair">
+                <div class="wf-code-card">
+                  <div class="wf-code-head">Trigger / Input</div>
+                  <pre class="wf-code-pre"><code>{{ currentWorkflow.inputSample }}</code></pre>
                 </div>
-                <pre class="code-content"><code>{{ currentWorkflow.outputSample }}</code></pre>
+                <div class="wf-code-card">
+                  <div class="wf-code-head">Output Node</div>
+                  <pre class="wf-code-pre"><code>{{ currentWorkflow.outputSample }}</code></pre>
+                </div>
               </div>
             </div>
-
-            <!-- Business Impact Callout -->
-            <div class="impact-callout">
-              <div class="impact-icon">💡</div>
-              <div class="impact-content">
-                <strong>Dampak Efisiensi Bisnis:</strong>
-                <span>{{ currentWorkflow.impact }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+          </Transition>
+        </article>
       </section>
 
-      <!-- ===================================================================
-           3. EXPERIENCE & EDUCATION
-           Clean modern timeline with S1 Nusa Mandiri at top
-           =================================================================== -->
-      <section id="experience" class="section experience-section">
-        <div class="section-header">
-          <span class="section-tag">Rekam Jejak</span>
-          <h2 class="section-title">Pengalaman Kerja &amp; Pendidikan</h2>
-          <p class="section-lead">
-            Kombinasi pendidikan tinggi informatika, pengalaman praktis di industri, dan fondasi vokasi terverifikasi.
-          </p>
-        </div>
-
-        <div class="timeline-container">
-          <!-- Timeline Item 1: Higher Education (Universitas Nusa Mandiri) -->
-          <div class="timeline-item">
-            <div class="timeline-dot-wrapper">
-              <div class="timeline-dot"></div>
-              <div class="timeline-line"></div>
-            </div>
-            <div class="timeline-card">
-              <div class="timeline-card-header">
-                <div class="role-group">
-                  <h3 class="role-title">S1 Informatika</h3>
-                  <div class="org-meta">Universitas Nusa Mandiri · Sedang Menempuh Pendidikan (Mahasiswa Aktif)</div>
-                </div>
-                <span class="badge-role badge-study">Pendidikan Tinggi</span>
-              </div>
-              <ul class="achievement-list">
-                <li>Menempuh studi sarjana (S1) pada Program Studi Informatika, memperdalam ilmu komputer, struktur data, algoritma, arsitektur basis data, dan kecerdasan buatan.</li>
-                <li>Menerapkan teori komputasi akademis secara langsung ke dalam pengembangan proyek nyata workflow automation dan aplikasi web modern.</li>
-                <li>Aktif mengembangkan portofolio teknis dan sistem integrasi API yang terhubung dengan kebutuhan operasional industri.</li>
-              </ul>
-            </div>
+      <!-- CURATED GITHUB PROJECTS SECTION -->
+      <section
+        id="projects"
+        class="bento-section reveal-block"
+        :class="{ 'is-visible': visibleSections.projects }"
+        data-reveal="projects"
+      >
+        <div class="section-toolbar">
+          <div>
+            <div class="bento-pill-tag section-tag">Proyek Pilihan</div>
+            <h2 class="section-heading">Karya Terpilih dari GitHub</h2>
+            <p class="section-copy">
+              Hanya menampilkan proyek utama yang terkurasi dari
+              <a href="https://github.com/Najiann" target="_blank" rel="noopener noreferrer" class="underline-link">@Najiann</a>.
+            </p>
           </div>
 
-          <!-- Timeline Item 2: Industry Internship (PT Mafi Global Asia) -->
-          <div class="timeline-item">
-            <div class="timeline-dot-wrapper">
-              <div class="timeline-dot"></div>
-              <div class="timeline-line"></div>
-            </div>
-            <div class="timeline-card">
-              <div class="timeline-card-header">
-                <div class="role-group">
-                  <h3 class="role-title">Digital Support Intern</h3>
-                  <div class="org-meta">PT Mafi Global Asia · 2025 sampai 2026</div>
-                </div>
-                <span class="badge-role badge-work">Magang Industri</span>
-              </div>
-              <ul class="achievement-list">
-                <li>Membangun dan memelihara workflow automasi n8n untuk integrasi leads CRM dan broadcast WhatsApp otomatis.</li>
-                <li>Mengembangkan skrip automasi pengingat tagihan berkala dan pembaruan status inventaris.</li>
-                <li>Mengelola konten situs WordPress perusahaan serta mengoptimalkan struktur SEO teknis harian.</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Timeline Item 3: Training Cohort (Dicoding x DBS Foundation) -->
-          <div class="timeline-item">
-            <div class="timeline-dot-wrapper">
-              <div class="timeline-dot"></div>
-              <div class="timeline-line"></div>
-            </div>
-            <div class="timeline-card">
-              <div class="timeline-card-header">
-                <div class="role-group">
-                  <h3 class="role-title">Machine Learning Engineer</h3>
-                  <div class="org-meta">Dicoding Indonesia x DBS Foundation Coding Camp · 2025</div>
-                </div>
-                <span class="badge-role badge-study">Program Pelatihan</span>
-              </div>
-              <ul class="achievement-list">
-                <li>Mempelajari fondasi Python, eksplorasi data dengan Pandas/NumPy, serta manipulasi basis data SQL.</li>
-                <li>Membangun model machine learning supervised dan menyelesaikan proyek akhir klasifikasi stunting (Stunting_Model_ML).</li>
-                <li>Lulus penuh (Full Graduate) dengan pemahaman pipeline machine learning dari data preparation hingga evaluasi model.</li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Timeline Item 4: Vocational High School (SMK RPL) -->
-          <div class="timeline-item">
-            <div class="timeline-dot-wrapper">
-              <div class="timeline-dot"></div>
-            </div>
-            <div class="timeline-card">
-              <div class="timeline-card-header">
-                <div class="role-group">
-                  <h3 class="role-title">Rekayasa Perangkat Lunak (RPL)</h3>
-                  <div class="org-meta">SMK Bidang Keahlian TI · Lulusan Terverifikasi</div>
-                </div>
-                <span class="badge-role badge-school">Pendidikan Kejuruan</span>
-              </div>
-              <ul class="achievement-list">
-                <li>Memperdalam algoritma pemrograman, perancangan database relasional MySQL, dan arsitektur web MVC (PHP CodeIgniter/Laravel).</li>
-                <li>Praktek kolaboratif version control menggunakan Git dan GitHub secara konsisten.</li>
-                <li>Menyelesaikan proyek Uji Kompetensi Keahlian (UKK) sistem persewaan dan manajemen inventaris berbasis web.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================================
-           4. SKILLS SECTION
-           Clean filterable card grid
-           =================================================================== -->
-      <section id="skills" class="section skills-section">
-        <div class="section-header">
-          <span class="section-tag">Perangkat &amp; Kompetensi</span>
-          <h2 class="section-title">Keahlian Teknis</h2>
-          <p class="section-lead">
-            Teknologi dan perangkat yang saya gunakan sehari-hari untuk merancang solusi digital.
-          </p>
-        </div>
-
-        <!-- Filter Segmented Tabs -->
-        <div class="filter-tab-bar" role="tablist" aria-label="Filter Keahlian">
-          <button 
-            v-for="cat in skillCategories" 
-            :key="cat.id"
-            @click="activeSkillCategory = cat.id"
-            class="tab-btn"
-            :class="{ 'active': activeSkillCategory === cat.id }"
-            role="tab"
-            :aria-selected="activeSkillCategory === cat.id"
-          >
-            {{ cat.label }}
-          </button>
-        </div>
-
-        <!-- Skills Grid -->
-        <div class="skills-grid">
-          <div 
-            v-for="skill in filteredSkills" 
-            :key="skill.name" 
-            class="skill-card"
-          >
-            <div class="skill-card-top">
-              <h3 class="skill-name">{{ skill.name }}</h3>
-              <span class="skill-category-tag">{{ skill.categoryLabel }}</span>
-            </div>
-            <p class="skill-usage">{{ skill.usage }}</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================================================================
-           5. CERTIFICATES SECTION
-           Clean card layout without badge collisions
-           =================================================================== -->
-      <section id="certificates" class="section certificates-section">
-        <div class="section-header">
-          <span class="section-tag">Kredensial &amp; Pencapaian</span>
-          <h2 class="section-title">Sertifikasi Kompetensi</h2>
-          <p class="section-lead">
-            Daftar sertifikat kelulusan dan kredensial teknis. Klik sertifikat untuk melihat detail verifikasi.
-          </p>
-        </div>
-
-        <!-- Admin Mode Banner -->
-        <div v-if="isAdminAuthorized" class="admin-notice-banner">
-          <div class="banner-text">
-            <strong>Mode Admin Aktif:</strong> Anda dapat mengelola data sertifikat secara mandiri di penyimpanan lokal.
-          </div>
-          <button @click="openAdminModal" class="btn btn-sm btn-secondary">
-            + Kelola di Panel Admin
-          </button>
-        </div>
-
-        <!-- Certificate Grid (Redesigned: Status in header, clean footer) -->
-        <div v-if="certificates.length > 0" class="cert-grid">
-          <div 
-            v-for="cert in certificates" 
-            :key="cert.id"
-            class="cert-card"
-            @click="selectCertificate(cert)"
-            tabindex="0"
-            @keydown.enter="selectCertificate(cert)"
-            @keydown.space.prevent="selectCertificate(cert)"
-            role="button"
-            :aria-label="'Buka detail sertifikat: ' + cert.title"
-          >
-            <div class="cert-card-header">
-              <div class="cert-meta-group">
-                <span class="cert-issuer">{{ cert.issuer }}</span>
-                <span class="cert-year">{{ cert.year }}</span>
-              </div>
-              <span class="status-badge" :class="cert.statusClass">
-                {{ getCleanStatusLabel(cert) }}
-              </span>
+          <div class="toolbar-controls">
+            <div class="filter-capsule" role="tablist" aria-label="Filter Proyek">
+              <button
+                v-for="f in repoFilters"
+                :key="f.id"
+                @click="activeRepoFilter = f.id"
+                class="capsule-btn"
+                :class="{ active: activeRepoFilter === f.id }"
+                role="tab"
+                :aria-selected="activeRepoFilter === f.id"
+              >
+                {{ f.label }}
+              </button>
             </div>
 
-            <h3 class="cert-title">{{ cert.title }}</h3>
-            <p class="cert-desc">{{ cert.description }}</p>
-
-            <div class="cert-card-footer">
-              <span class="cert-cat-pill">{{ cert.category }}</span>
-              <span class="cert-link-text">
-                Lihat Detail
-                <span class="arrow-glyph">→</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div v-else class="empty-box">
-          <p>Belum ada data sertifikat tersimpan.</p>
-          <button @click="resetDefaultCertificates" class="btn btn-secondary btn-sm">
-            Muat Data Bawaan
-          </button>
-        </div>
-      </section>
-
-      <!-- ===================================================================
-           6. LIVE GITHUB PROJECTS
-           Direct API fetch, real-time search & filter
-           =================================================================== -->
-      <section id="projects" class="section projects-section">
-        <div class="section-header">
-          <span class="section-tag">Repositori Terverifikasi</span>
-          <h2 class="section-title">Proyek Nyata di GitHub</h2>
-          <p class="section-lead">
-            Data proyek publik yang diambil langsung dari akun GitHub resmi 
-            <a href="https://github.com/Najiann" target="_blank" rel="noopener noreferrer" class="link-inline">
-              github.com/Najiann
-            </a>.
-          </p>
-        </div>
-
-        <!-- Toolbar: Filters + Search -->
-        <div class="projects-toolbar">
-          <div class="filter-tab-bar" role="tablist" aria-label="Filter Kategori Proyek">
-            <button 
-              v-for="f in repoFilters" 
-              :key="f.id"
-              @click="activeRepoFilter = f.id"
-              class="tab-btn"
-              :class="{ 'active': activeRepoFilter === f.id }"
-              role="tab"
-              :aria-selected="activeRepoFilter === f.id"
-            >
-              {{ f.label }}
-            </button>
-          </div>
-
-          <div class="search-wrapper">
-            <span class="search-icon">🔍</span>
-            <input 
-              v-model="repoSearchQuery" 
-              type="text" 
-              placeholder="Cari repositori..." 
-              class="search-input"
-              aria-label="Cari repositori berdasarkan judul atau bahasa"
+            <input
+              v-model="repoSearchQuery"
+              type="search"
+              placeholder="Cari proyek..."
+              class="pill-search"
+              aria-label="Cari proyek pilihan"
             />
           </div>
         </div>
 
-        <!-- Loading State -->
-        <div v-if="repoLoading" class="state-container loading-state">
-          <div class="spinner-loader" aria-hidden="true"></div>
-          <p>Mengambil data repositori terbaru dari GitHub API...</p>
+        <div v-if="repoLoading" class="bento-state">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Memuat proyek pilihan...</p>
         </div>
 
-        <!-- Error State -->
-        <div v-else-if="repoError" class="state-container error-state">
-          <p class="error-msg">Perhatian: {{ repoError }}</p>
-          <button @click="fetchRepositories" class="btn btn-secondary btn-sm">
-            Coba Ambil Ulang
-          </button>
+        <div v-else-if="repoError" class="bento-state">
+          <p>{{ repoError }}</p>
+          <button @click="fetchRepositories" class="btn-pill-outline">Muat Ulang</button>
         </div>
 
-        <!-- Grid State -->
-        <div v-else-if="filteredRepos.length > 0" class="repos-grid">
-          <article 
-            v-for="repo in filteredRepos" 
-            :key="repo.id || repo.name" 
-            class="repo-card"
+        <TransitionGroup
+          v-else-if="filteredRepos.length > 0"
+          name="card-list"
+          tag="div"
+          class="projects-bento-grid"
+        >
+          <article
+            v-for="(repo, idx) in filteredRepos"
+            :key="repo.id || repo.name"
+            class="bento-card project-bento-card"
+            :style="{ '--stagger': idx * 50 + 'ms' }"
           >
-            <div class="repo-card-top">
-              <span class="repo-lang-pill">
-                <span class="lang-color-dot" :data-lang="repo.language || 'Code'"></span>
-                {{ repo.language || 'Source Code' }}
-              </span>
-              <span class="repo-vis">Publik</span>
+            <div class="project-card-top">
+              <span class="bento-pill-tag mini-tag">{{ repo.language || 'Code' }}</span>
+              <span class="project-year">{{ formatYear(repo.updated_at) }}</span>
             </div>
 
-            <h3 class="repo-title">
-              {{ formatRepoTitle(repo.name) }}
-            </h3>
+            <h3 class="project-name">{{ formatRepoTitle(repo.name) }}</h3>
+            <p class="project-summary">{{ getRepoDescription(repo) }}</p>
 
-            <p class="repo-desc">
-              {{ getRepoDescription(repo) }}
-            </p>
-
-            <div class="repo-card-footer">
-              <span class="repo-slug">{{ repo.name }}</span>
-              <a 
-                :href="repo.html_url" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                class="btn-repo-link"
-                :aria-label="'Buka repositori ' + repo.name + ' di GitHub'"
+            <div class="project-card-bottom">
+              <span class="project-slug">{{ repo.name }}</span>
+              <a
+                :href="repo.html_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="project-gh-pill"
               >
-                <span>Buka di GitHub</span>
-                <span class="external-arrow">↗</span>
+                <span>GitHub</span>
+                <span class="arrow-hop">↗</span>
               </a>
             </div>
           </article>
-        </div>
+        </TransitionGroup>
 
-        <!-- Empty State -->
-        <div v-else class="state-container empty-state">
-          <p>Tidak ada repositori yang cocok dengan kata kunci pencarian atau filter saat ini.</p>
-          <button @click="clearRepoFilters" class="btn btn-secondary btn-sm">
-            Reset Filter
-          </button>
+        <div v-else class="bento-state">
+          <p>Tidak ada proyek pilihan yang cocok.</p>
+          <button @click="clearRepoFilters" class="btn-pill-outline">Reset Filter</button>
         </div>
       </section>
 
-      <!-- ===================================================================
-           7. CONTACT & INQUIRY SECTION
-           Direct contact channels + working structured form
-           =================================================================== -->
-      <section id="contact" class="section contact-section">
-        <div class="section-header">
-          <span class="section-tag">Komunikasi Langsung</span>
-          <h2 class="section-title">Hubungi Jihan Aulia</h2>
-          <p class="section-lead">
-            Tersedia untuk peluang kerja magang/penuh waktu, proyek automasi bisnis, atau kolaborasi pengembangan web.
-          </p>
-        </div>
-
-        <div class="contact-grid">
-          <!-- Left Column: Direct Info -->
-          <div class="contact-info-card">
-            <h3 class="card-inner-title">Kanal Komunikasi Resmi</h3>
-            <p class="contact-intro">
-              Kirim pesan langsung melalui email atau diskusikan kebutuhan automasi alur kerja dan pengembangan aplikasi web.
-            </p>
-
-            <div class="channel-items">
-              <div class="channel-card">
-                <div class="channel-icon">✉️</div>
-                <div class="channel-meta">
-                  <span class="channel-label">Email Utama</span>
-                  <span class="channel-value">jihanaulia2408@gmail.com</span>
-                </div>
-                <button 
-                  @click="copyEmail" 
-                  class="btn-copy"
-                  :class="{ 'copied': copySuccess }"
-                  aria-label="Salin alamat email ke clipboard"
-                >
-                  {{ copySuccess ? '✓ Tersalin' : 'Salin Email' }}
-                </button>
+      <!-- SKILLS & FULL CERTIFICATES BENTO SECTION -->
+      <section
+        id="skills"
+        class="bento-section reveal-block"
+        :class="{ 'is-visible': visibleSections.skills }"
+        data-reveal="skills"
+      >
+        <div class="skills-certs-split">
+          <!-- LEFT: SKILLS -->
+          <div class="bento-card skills-bento-box">
+            <div class="bento-card-top wrap-top">
+              <div>
+                <div class="bento-pill-tag">Keahlian</div>
+                <h2 class="bento-sub-heading">Teknologi &amp; Alat</h2>
               </div>
 
-              <div class="channel-card">
-                <div class="channel-icon">🐙</div>
-                <div class="channel-meta">
-                  <span class="channel-label">Profil GitHub</span>
-                  <a 
-                    href="https://github.com/Najiann" 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    class="channel-link"
+              <div class="filter-capsule" role="tablist" aria-label="Filter Keahlian">
+                <button
+                  v-for="cat in skillCategories"
+                  :key="cat.id"
+                  @click="activeSkillCategory = cat.id"
+                  class="capsule-btn"
+                  :class="{ active: activeSkillCategory === cat.id }"
+                  role="tab"
+                  :aria-selected="activeSkillCategory === cat.id"
+                >
+                  {{ cat.label }}
+                </button>
+              </div>
+            </div>
+
+            <TransitionGroup name="card-list" tag="div" class="skills-pill-grid">
+              <div
+                v-for="(skill, idx) in filteredSkills"
+                :key="skill.name"
+                class="skill-inner-card"
+                :style="{ '--stagger': idx * 35 + 'ms' }"
+              >
+                <div class="skill-inner-top">
+                  <strong>{{ skill.name }}</strong>
+                  <span>{{ skill.categoryLabel }}</span>
+                </div>
+                <p>{{ skill.usage }}</p>
+              </div>
+            </TransitionGroup>
+          </div>
+
+          <!-- RIGHT: ALL CERTIFICATES LIST -->
+          <div id="certificates" class="bento-card certs-list-box">
+            <div class="bento-card-top">
+              <div>
+                <div class="bento-pill-tag">Kredensial</div>
+                <h2 class="bento-sub-heading">Semua Sertifikat</h2>
+              </div>
+              <button
+                v-if="isAdminAuthorized"
+                @click="openAdminModal"
+                class="inline-text-action"
+              >
+                Kelola
+              </button>
+            </div>
+
+            <div v-if="certificates.length > 0" class="certs-mini-stack">
+              <button
+                v-for="cert in certificates"
+                :key="cert.id"
+                @click="selectCertificate(cert)"
+                class="cert-list-tile"
+              >
+                <div class="cert-tile-top">
+                  <span class="cert-tile-issuer">{{ cert.issuer }} · {{ cert.year }}</span>
+                  <span class="cert-tile-status" :class="cert.statusClass">
+                    {{ getCleanStatusLabel(cert) }}
+                  </span>
+                </div>
+                <div class="cert-tile-title">{{ cert.title }}</div>
+                <div class="cert-tile-foot">
+                  <span>{{ cert.category }}</span>
+                  <span class="cert-tile-cue">Detail →</span>
+                </div>
+              </button>
+            </div>
+
+            <div v-else class="empty-inline">
+              <p>Belum ada sertifikat tersimpan.</p>
+              <button @click="resetDefaultCertificates" class="btn-pill-outline">Muat Bawaan</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT BENTO CARD -->
+      <section
+        id="contact"
+        class="bento-section reveal-block"
+        :class="{ 'is-visible': visibleSections.contact }"
+        data-reveal="contact"
+      >
+        <div class="bento-card contact-bento-card">
+          <div class="contact-bento-grid">
+            <div class="contact-intro-col">
+              <div class="bento-pill-tag">Kontak</div>
+              <h2 class="section-heading">Mari Terhubung</h2>
+              <p class="section-copy">
+                Terbuka untuk peluang magang, full-time, atau kolaborasi automasi n8n dan pengembangan web.
+              </p>
+
+              <div class="contact-quick-list">
+                <div class="quick-channel">
+                  <span class="qc-label">Email</span>
+                  <div class="qc-row">
+                    <strong>jihanaulia2408@gmail.com</strong>
+                    <button @click="copyEmail" class="mini-copy-pill" :class="{ copied: copySuccess }">
+                      {{ copySuccess ? 'Tersalin!' : 'Salin' }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="quick-channel">
+                  <span class="qc-label">GitHub</span>
+                  <a
+                    href="https://github.com/Najiann"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="qc-link"
                   >
                     github.com/Najiann ↗
                   </a>
@@ -621,249 +569,283 @@
               </div>
             </div>
 
-            <div class="guarantee-card">
-              <div class="guarantee-icon">⏱️</div>
-              <div class="guarantee-text">
-                <strong>Komitmen Balasan:</strong> Pesan melalui formulir atau email akan dijawab dalam waktu 1x24 jam kerja.
-              </div>
-            </div>
-          </div>
+            <form @submit.prevent="handleContactSubmit" class="contact-form-inner" novalidate>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="contact-name">Nama / Perusahaan *</label>
+                  <input
+                    id="contact-name"
+                    v-model="contactForm.name"
+                    type="text"
+                    required
+                    class="form-control"
+                    placeholder="Nama Anda"
+                  />
+                </div>
 
-          <!-- Right Column: Functional Message Form -->
-          <div class="contact-form-card">
-            <h3 class="card-inner-title">Kirim Pesan Langsung</h3>
-            <form @submit.prevent="handleContactSubmit" class="inquiry-form" novalidate>
-              <div class="form-group">
-                <label for="contact-name">Nama Anda / Perusahaan *</label>
-                <input 
-                  id="contact-name" 
-                  v-model="contactForm.name" 
-                  type="text" 
-                  required 
-                  class="form-control"
-                  placeholder="Contoh: Budi Santoso / PT Inovasi"
-                />
-              </div>
-
-              <div class="form-group">
-                <label for="contact-email">Alamat Email Anda *</label>
-                <input 
-                  id="contact-email" 
-                  v-model="contactForm.email" 
-                  type="email" 
-                  required 
-                  class="form-control"
-                  placeholder="nama@perusahaan.com"
-                />
+                <div class="form-group">
+                  <label for="contact-email">Email Anda *</label>
+                  <input
+                    id="contact-email"
+                    v-model="contactForm.email"
+                    type="email"
+                    required
+                    class="form-control"
+                    placeholder="nama@domain.com"
+                  />
+                </div>
               </div>
 
               <div class="form-group">
-                <label for="contact-topic">Tujuan Kebutuhan *</label>
-                <select id="contact-topic" v-model="contactForm.topic" class="form-control select-control">
-                  <option value="Rekrutmen Kerja (Full-time / Magang)">Perekrutan Karyawan (Full-time / Magang)</option>
-                  <option value="Proyek Workflow Automation (n8n)">Pekerjaan Automasi Alur Kerja (n8n / CRM / WA)</option>
-                  <option value="Pengembangan Aplikasi Web">Pembangunan Aplikasi Web (Laravel / PHP / Vue)</option>
-                  <option value="Konsultasi & Lainnya">Pertanyaan Umum atau Konsultasi</option>
+                <label for="contact-topic">Kebutuhan *</label>
+                <select id="contact-topic" v-model="contactForm.topic" class="form-control">
+                  <option value="Rekrutmen Kerja (Full-time / Magang)">Rekrutmen (Full-time / Magang)</option>
+                  <option value="Proyek Workflow Automation (n8n)">Automasi Alur Kerja (n8n / CRM / WA)</option>
+                  <option value="Pengembangan Aplikasi Web">Pengembangan Aplikasi Web (Laravel / PHP / Vue)</option>
+                  <option value="Konsultasi & Lainnya">Pertanyaan Umum</option>
                 </select>
               </div>
 
               <div class="form-group">
-                <label for="contact-message">Pesan Anda *</label>
-                <textarea 
-                  id="contact-message" 
-                  v-model="contactForm.message" 
-                  rows="4" 
-                  required 
+                <label for="contact-message">Pesan *</label>
+                <textarea
+                  id="contact-message"
+                  v-model="contactForm.message"
+                  rows="3"
+                  required
                   class="form-control"
-                  placeholder="Jelaskan kebutuhan proyek atau informasi posisi yang tersedia..."
+                  placeholder="Tulis pesan singkat atau posisi yang ditawarkan..."
                 ></textarea>
               </div>
 
-              <div v-if="formFeedback" class="feedback-alert" :class="formFeedback.type">
-                {{ formFeedback.message }}
-              </div>
+              <Transition name="fade-slide">
+                <div v-if="formFeedback" class="feedback-alert" :class="formFeedback.type">
+                  <span>{{ formFeedback.message }}</span>
+                  <a
+                    v-if="formFeedback.mailtoUrl"
+                    :href="formFeedback.mailtoUrl"
+                    class="alert-link"
+                  >
+                    Buka Email ↗
+                  </a>
+                </div>
+              </Transition>
 
-              <button type="submit" class="btn btn-primary btn-block">
-                <span>Kirim Pesan Sekarang</span>
-                <span class="btn-arrow">→</span>
-              </button>
+              <div>
+                <button type="submit" class="btn-pill-dark">
+                  <span>Kirim Pesan →</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>
       </section>
-
     </main>
 
-    <!-- Footer -->
+    <!-- FOOTER -->
     <footer class="site-footer">
       <div class="footer-inner">
-        <div class="footer-brand">
-          <strong>Jihan Aulia</strong>
-          <span class="footer-dot">·</span>
-          <span>Workflow Automation &amp; Web Developer</span>
-        </div>
+        <span>Jihan Aulia · S1 Informatika Universitas Nusa Mandiri</span>
         <div class="footer-links">
-          <a href="#about" class="footer-anchor">Kembali ke Atas ↑</a>
-          <button v-if="isAdminAuthorized" @click="openAdminModal" class="footer-anchor btn-link-clean">
-            Kelola Sertifikat
-          </button>
+          <a href="#">Ke Atas ↑</a>
+          <button v-if="isAdminAuthorized" @click="openAdminModal" class="inline-text-action">Panel Admin</button>
         </div>
       </div>
     </footer>
 
-    <!-- ===================================================================
-         MODAL 1: CERTIFICATE DETAIL MODAL
-         Keyboard accessible (ESC, outside click)
-         =================================================================== -->
-    <div 
-      v-if="selectedCertificate" 
-      class="modal-backdrop"
-      @click.self="closeCertificateModal"
-      @keydown.esc="closeCertificateModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cert-modal-title"
-    >
-      <div class="modal-box">
-        <div class="modal-header">
-          <div>
-            <span class="modal-kicker">{{ selectedCertificate.category }}</span>
-            <h3 id="cert-modal-title" class="modal-title">{{ selectedCertificate.title }}</h3>
-          </div>
-          <button 
-            @click="closeCertificateModal" 
-            class="modal-close-btn"
-            aria-label="Tutup jendela rincian sertifikat"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <div class="modal-specs">
-            <div class="spec-row">
-              <span class="row-label">Lembaga Penerbit</span>
-              <strong class="row-value">{{ selectedCertificate.issuer }}</strong>
+    <!-- MODAL 1: CERTIFICATE DETAIL -->
+    <Transition name="modal">
+      <div
+        v-if="selectedCertificate"
+        class="modal-backdrop"
+        @click.self="closeCertificateModal"
+        @keydown.esc="closeCertificateModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cert-modal-title"
+      >
+        <div class="modal-box">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">{{ selectedCertificate.category }}</div>
+              <h3 id="cert-modal-title" class="modal-title">{{ selectedCertificate.title }}</h3>
             </div>
-            <div class="spec-row">
-              <span class="row-label">Tahun Penerbitan</span>
-              <strong class="row-value">{{ selectedCertificate.year }}</strong>
+            <button @click="closeCertificateModal" class="modal-close" aria-label="Tutup">✕</button>
+          </div>
+
+          <div class="modal-body">
+            <div class="modal-kv-list">
+              <div class="modal-kv">
+                <span>Penerbit</span>
+                <strong>{{ selectedCertificate.issuer }}</strong>
+              </div>
+              <div class="modal-kv">
+                <span>Tahun</span>
+                <strong>{{ selectedCertificate.year }}</strong>
+              </div>
+              <div class="modal-kv">
+                <span>Status</span>
+                <strong :class="selectedCertificate.statusClass">{{ getCleanStatusLabel(selectedCertificate) }}</strong>
+              </div>
             </div>
-            <div class="spec-row">
-              <span class="row-label">Status Dokumen</span>
-              <span class="status-badge" :class="selectedCertificate.statusClass">
-                {{ getCleanStatusLabel(selectedCertificate) }}
-              </span>
+
+            <p class="modal-desc">{{ selectedCertificate.description }}</p>
+            <p class="modal-note">
+              {{ selectedCertificate.verificationNote || 'Kredensial dapat divalidasi melalui dokumen institusi terkait.' }}
+            </p>
+
+            <div v-if="selectedCertificate.fileUrl">
+              <a
+                :href="selectedCertificate.fileUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-pill-dark btn-sm-pill"
+              >
+                Buka Berkas Digital ↗
+              </a>
             </div>
           </div>
 
-          <div class="modal-note-box">
-            <h4 class="note-heading">Keterangan Kompetensi</h4>
-            <p class="note-text">{{ selectedCertificate.description }}</p>
-            <p class="note-subtext">{{ selectedCertificate.verificationNote || 'Kredensial dapat divalidasi silang melalui bukti kelulusan institusi terkait.' }}</p>
+          <div class="modal-footer">
+            <button @click="closeCertificateModal" class="btn-pill-outline">Tutup</button>
           </div>
-
-          <div v-if="selectedCertificate.fileUrl" class="modal-action-row">
-            <a 
-              :href="selectedCertificate.fileUrl" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="btn btn-primary btn-sm"
-            >
-              Buka Berkas Digital ↗
-            </a>
-          </div>
-          <div v-else class="file-pending-box">
-            <span class="pending-tag">Menunggu Unggahan Berkas Digital</span>
-            <p>Soft file dokumen fisik ini belum diunggah. Dokumen dapat ditambahkan melalui Panel Admin jika sudah tersedia.</p>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button @click="closeCertificateModal" class="btn btn-secondary btn-sm">
-            Tutup Dialog
-          </button>
         </div>
       </div>
-    </div>
+    </Transition>
 
-    <!-- ===================================================================
-         MODAL 2: ADMIN PANEL DRAWER / MODAL
-         Manage certificates in browser localStorage
-         =================================================================== -->
-    <div 
-      v-if="isAdminModalOpen" 
-      class="modal-backdrop"
-      @click.self="closeAdminModal"
-      @keydown.esc="closeAdminModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="admin-panel-title"
-    >
-      <div class="modal-box admin-modal-box">
-        <div class="modal-header">
-          <div>
-            <span class="modal-kicker">Penyimpanan Lokal (localStorage)</span>
-            <h3 id="admin-panel-title" class="modal-title">Panel Kelola Sertifikat</h3>
+    <!-- MODAL 2: ADMIN PANEL -->
+    <Transition name="modal">
+      <div
+        v-if="isAdminModalOpen"
+        class="modal-backdrop"
+        @click.self="closeAdminModal"
+        @keydown.esc="closeAdminModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-panel-title"
+      >
+        <div class="modal-box admin-modal-box">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Panel Pengelola (localStorage)</div>
+              <h3 id="admin-panel-title" class="modal-title">Kelola Portofolio</h3>
+            </div>
+            <button @click="closeAdminModal" class="modal-close" aria-label="Tutup">✕</button>
           </div>
-          <button 
-            @click="closeAdminModal" 
-            class="modal-close-btn"
-            aria-label="Tutup panel admin"
-          >
-            ✕
-          </button>
-        </div>
 
-        <div class="modal-body admin-scroll-body">
-          <p class="admin-lead-text">
-            Tambahkan sertifikat baru atau kelola daftar yang tersimpan di browser Anda. Perubahan langsung tercermin di halaman portofolio.
-          </p>
+          <div class="admin-tab-strip">
+            <button
+              @click="adminTab = 'projects'"
+              class="admin-tab-btn"
+              :class="{ active: adminTab === 'projects' }"
+            >
+              Kurasi Proyek GitHub ({{ featuredRepoNames.length }})
+            </button>
+            <button
+              @click="adminTab = 'certificates'"
+              class="admin-tab-btn"
+              :class="{ active: adminTab === 'certificates' }"
+            >
+              Sertifikat ({{ certificates.length }})
+            </button>
+            <button
+              @click="adminTab = 'profile'"
+              class="admin-tab-btn"
+              :class="{ active: adminTab === 'profile' }"
+            >
+              Foto Profil
+            </button>
+          </div>
 
-          <!-- Add Certificate Form -->
-          <div class="admin-card-section">
-            <h4 class="admin-section-title">Tambah Sertifikat Baru</h4>
-            <form @submit.prevent="addNewCertificate" class="admin-form">
-              <div class="form-grid-2">
+          <div v-if="adminTab === 'projects'" class="modal-body admin-scroll">
+            <div class="admin-bar-head">
+              <p class="admin-hint">
+                Pilih repositori GitHub yang ditampilkan ke publik. Repo latihan yang tidak dicentang akan disembunyikan.
+              </p>
+              <button @click="resetDefaultFeaturedRepos" class="btn-pill-outline">Reset Bawaan</button>
+            </div>
+
+            <div class="repo-curation-list">
+              <label
+                v-for="repo in allFetchedRepos"
+                :key="repo.name"
+                class="curation-row"
+                :class="{ selected: isRepoFeatured(repo.name) }"
+              >
+                <input
+                  type="checkbox"
+                  :checked="isRepoFeatured(repo.name)"
+                  @change="toggleFeaturedRepo(repo.name)"
+                />
+                <div class="curation-info">
+                  <div class="curation-name">
+                    <strong>{{ repo.name }}</strong>
+                    <span class="curation-lang">{{ repo.language || 'Code' }}</span>
+                  </div>
+                  <div class="curation-desc">{{ getRepoDescription(repo) }}</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div v-else-if="adminTab === 'profile'" class="modal-body admin-scroll">
+            <div class="admin-cert-form">
+              <h4 class="admin-subhead">Ganti Foto Profil (PFP Discord / Custom)</h4>
+              <p class="admin-hint">
+                Unggah file gambar PFP Discord kamu atau tempel tautan gambar langsung. Perubahan disimpan lokal di browser.
+              </p>
+
+              <div class="form-group">
+                <label for="pfp-file-input">Unggah Gambar dari Perangkat</label>
+                <input
+                  id="pfp-file-input"
+                  type="file"
+                  accept="image/*"
+                  @change="handleAvatarFileChange"
+                  class="form-control"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="pfp-url-input">Atau Tempel URL Gambar</label>
+                <input
+                  id="pfp-url-input"
+                  v-model="avatarUrlInput"
+                  type="url"
+                  placeholder="https://cdn.discordapp.com/avatars/..."
+                  class="form-control"
+                />
+              </div>
+
+              <div class="admin-bar-head">
+                <button @click="saveProfileAvatarUrl" type="button" class="btn-pill-dark btn-sm-pill">Simpan URL</button>
+                <button @click="resetProfileAvatar" type="button" class="btn-pill-outline">Pakai Foto GitHub</button>
+              </div>
+            </div>
+          </div>
+
+          <div v-else class="modal-body admin-scroll">
+            <form @submit.prevent="addNewCertificate" class="admin-cert-form">
+              <h4 class="admin-subhead">Tambah Sertifikat Baru</h4>
+              <div class="form-row-2">
                 <div class="form-group">
-                  <label for="new-cert-title">Judul Sertifikat *</label>
-                  <input 
-                    id="new-cert-title" 
-                    v-model="newCert.title" 
-                    type="text" 
-                    required 
-                    placeholder="Contoh: Sertifikasi AWS Cloud" 
-                    class="form-control"
-                  />
+                  <label for="new-cert-title">Judul *</label>
+                  <input id="new-cert-title" v-model="newCert.title" type="text" required class="form-control" />
                 </div>
                 <div class="form-group">
-                  <label for="new-cert-issuer">Lembaga Penerbit *</label>
-                  <input 
-                    id="new-cert-issuer" 
-                    v-model="newCert.issuer" 
-                    type="text" 
-                    required 
-                    placeholder="Contoh: Amazon Web Services / Dicoding" 
-                    class="form-control"
-                  />
+                  <label for="new-cert-issuer">Penerbit *</label>
+                  <input id="new-cert-issuer" v-model="newCert.issuer" type="text" required class="form-control" />
                 </div>
               </div>
 
-              <div class="form-grid-3">
+              <div class="form-row-3">
                 <div class="form-group">
                   <label for="new-cert-year">Tahun *</label>
-                  <input 
-                    id="new-cert-year" 
-                    v-model="newCert.year" 
-                    type="text" 
-                    required 
-                    placeholder="2026" 
-                    class="form-control"
-                  />
+                  <input id="new-cert-year" v-model="newCert.year" type="text" required class="form-control" />
                 </div>
                 <div class="form-group">
                   <label for="new-cert-cat">Kategori *</label>
-                  <select id="new-cert-cat" v-model="newCert.category" class="form-control select-control">
+                  <select id="new-cert-cat" v-model="newCert.category" class="form-control">
                     <option value="Workflow Automation">Workflow Automation</option>
                     <option value="Web Development">Web Development</option>
                     <option value="Machine Learning">Machine Learning</option>
@@ -872,233 +854,201 @@
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="new-cert-status">Status Berkas *</label>
-                  <select id="new-cert-status" v-model="newCert.statusType" class="form-control select-control">
-                    <option value="digital">Berkas Digital Tersedia</option>
-                    <option value="physical">Sertifikat Fisik (Belum Ada Soft File)</option>
-                    <option value="verified">Keterangan Magang Terverifikasi</option>
+                  <label for="new-cert-status">Status *</label>
+                  <select id="new-cert-status" v-model="newCert.statusType" class="form-control">
+                    <option value="digital">Berkas Digital</option>
+                    <option value="physical">Sertifikat Fisik</option>
+                    <option value="verified">Terverifikasi</option>
                   </select>
                 </div>
               </div>
 
               <div class="form-group">
-                <label for="new-cert-desc">Deskripsi Singkat Kompetensi *</label>
-                <textarea 
-                  id="new-cert-desc" 
-                  v-model="newCert.description" 
-                  rows="2" 
-                  required 
-                  placeholder="Keterangan materi yang dipelajari dan keahlian yang diuji..."
-                  class="form-control"
-                ></textarea>
+                <label for="new-cert-desc">Deskripsi *</label>
+                <textarea id="new-cert-desc" v-model="newCert.description" rows="2" required class="form-control"></textarea>
               </div>
 
               <div class="form-group">
-                <label for="new-cert-url">Link URL Dokumen / Kredensial (Opsional)</label>
-                <input 
-                  id="new-cert-url" 
-                  v-model="newCert.fileUrl" 
-                  type="url" 
-                  placeholder="https://..." 
-                  class="form-control"
-                />
+                <label for="new-cert-url">Link Dokumen (Opsional)</label>
+                <input id="new-cert-url" v-model="newCert.fileUrl" type="url" placeholder="https://..." class="form-control" />
               </div>
 
-              <div class="admin-submit-row">
-                <button type="submit" class="btn btn-primary btn-sm">
-                  Simpan Sertifikat
-                </button>
+              <div>
+                <button type="submit" class="btn-pill-dark btn-sm-pill">Simpan Sertifikat</button>
               </div>
             </form>
-          </div>
 
-          <!-- Existing List -->
-          <div class="admin-card-section">
-            <div class="table-heading-row">
-              <h4 class="admin-section-title">Sertifikat Terdaftar ({{ certificates.length }})</h4>
-              <button @click="resetDefaultCertificates" class="btn btn-ghost btn-xs">
-                Kembalikan Data Bawaan
-              </button>
-            </div>
+            <div class="admin-list-wrap">
+              <div class="admin-bar-head">
+                <h4 class="admin-subhead">Sertifikat Tersimpan ({{ certificates.length }})</h4>
+                <button @click="resetDefaultCertificates" class="inline-text-action">Kembalikan Bawaan</button>
+              </div>
 
-            <div class="table-wrapper">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>Judul Sertifikat</th>
-                    <th>Penerbit</th>
-                    <th>Tahun</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="c in certificates" :key="c.id">
-                    <td><strong>{{ c.title }}</strong></td>
-                    <td>{{ c.issuer }}</td>
-                    <td>{{ c.year }}</td>
-                    <td>
-                      <span class="status-badge" :class="c.statusClass">{{ getCleanStatusLabel(c) }}</span>
-                    </td>
-                    <td>
-                      <button 
-                        @click="deleteCertificate(c.id)" 
-                        class="btn-delete"
-                        :aria-label="'Hapus sertifikat ' + c.title"
-                      >
-                        Hapus
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="admin-cert-list">
+                <div v-for="c in certificates" :key="c.id" class="admin-cert-row">
+                  <div>
+                    <strong>{{ c.title }}</strong>
+                    <div class="admin-cert-meta">{{ c.issuer }} · {{ c.year }} · {{ getCleanStatusLabel(c) }}</div>
+                  </div>
+                  <button @click="deleteCertificate(c.id)" class="btn-delete">Hapus</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="modal-footer admin-footer-bar">
-          <button @click="logoutAdmin" class="btn btn-ghost btn-sm btn-logout">
-            🔒 Kunci &amp; Keluar Mode Admin
-          </button>
-          <button @click="closeAdminModal" class="btn btn-secondary btn-sm">
-            Tutup Panel
-          </button>
+          <div class="modal-footer between">
+            <button @click="logoutAdmin" class="inline-text-action danger-text">Kunci Mode Admin</button>
+            <button @click="closeAdminModal" class="btn-pill-outline">Tutup</button>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
 
-    <!-- ===================================================================
-         MODAL 3: ADMIN ACCESS VERIFICATION (Secret PIN Gate)
-         Opened via Ctrl+Shift+A or 5 clicks on monogram
-         =================================================================== -->
-    <div 
-      v-if="isPinModalOpen" 
-      class="modal-backdrop"
-      @click.self="closePinModal"
-      @keydown.esc="closePinModal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pin-modal-title"
-    >
-      <div class="modal-box pin-modal-box">
-        <div class="modal-header">
-          <div>
-            <span class="modal-kicker">Autentikasi Internal</span>
-            <h3 id="pin-modal-title" class="modal-title">Buka Akses Panel Admin</h3>
+    <!-- MODAL 3: SECRET PIN GATE -->
+    <Transition name="modal">
+      <div
+        v-if="isPinModalOpen"
+        class="modal-backdrop"
+        @click.self="closePinModal"
+        @keydown.esc="closePinModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pin-modal-title"
+      >
+        <div class="modal-box pin-modal-box">
+          <div class="modal-header">
+            <div>
+              <div class="modal-kicker">Autentikasi</div>
+              <h3 id="pin-modal-title" class="modal-title">Buka Panel Admin</h3>
+            </div>
+            <button @click="closePinModal" class="modal-close" aria-label="Tutup">✕</button>
           </div>
-          <button 
-            @click="closePinModal" 
-            class="modal-close-btn"
-            aria-label="Tutup jendela autentikasi"
-          >
-            ✕
-          </button>
+
+          <form @submit.prevent="verifyAdminPin" class="modal-body">
+            <div class="form-group">
+              <label for="admin-pin-field">PIN Admin</label>
+              <input
+                id="admin-pin-field"
+                v-model="adminPinInput"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Masukkan PIN"
+                class="form-control"
+                autofocus
+              />
+            </div>
+
+            <div v-if="pinErrorMsg" class="feedback-alert error">{{ pinErrorMsg }}</div>
+
+            <div class="pin-actions">
+              <button type="button" @click="closePinModal" class="btn-pill-outline">Batal</button>
+              <button type="submit" class="btn-pill-dark btn-sm-pill">Masuk</button>
+            </div>
+          </form>
         </div>
-
-        <form @submit.prevent="verifyAdminPin" class="modal-body">
-          <p class="pin-hint-text">
-            Masukkan PIN admin untuk mengaktifkan fitur pengelolaan sertifikat di peramban ini.
-          </p>
-
-          <div class="form-group">
-            <label for="admin-pin-field">Kata Sandi / PIN Admin</label>
-            <input 
-              id="admin-pin-field" 
-              v-model="adminPinInput" 
-              type="password" 
-              required 
-              autocomplete="current-password"
-              placeholder="Masukkan PIN (Bawaan: jihan2026)" 
-              class="form-control"
-              autofocus
-            />
-          </div>
-
-          <div v-if="pinErrorMsg" class="feedback-alert error">
-            {{ pinErrorMsg }}
-          </div>
-
-          <div class="pin-actions">
-            <button type="button" @click="closePinModal" class="btn btn-ghost btn-sm">
-              Batal
-            </button>
-            <button type="submit" class="btn btn-primary btn-sm">
-              Verifikasi &amp; Buka
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
-
+    </Transition>
   </div>
 </template>
 
 <script>
-// Fallback initial dataset for repositories in case of GitHub API rate limits
+const DEFAULT_FEATURED_REPOS = [
+  'seruputKunyah-web',
+  'Inventory-Management-System',
+  'Stunting_Prediction',
+  'Stunting_Model_ML',
+  'CosRent',
+  'Tripz-bus',
+  'project-analisis-sentimen',
+  'website-lowongan-pekerjaan'
+];
+
+const CURATED_REPO_DESCRIPTIONS = {
+  'seruputKunyah-web': 'Website bisnis SeruputKunyah berbasis TypeScript dengan katalog produk dan alur pemesanan.',
+  'Inventory-Management-System': 'Sistem manajemen stok barang keluar-masuk dan pelaporan inventaris berbasis Laravel.',
+  'Stunting_Prediction': 'Aplikasi web pemantauan gizi dan prediksi risiko stunting balita berbasis parameter antropometri.',
+  'Stunting_Model_ML': 'Model klasifikasi machine learning untuk prediksi risiko stunting (Capstone DBS Foundation x Dicoding).',
+  'CosRent': 'Platform katalog dan manajemen reservasi sewa kostum berbasis PHP dan MySQL.',
+  'Tripz-bus': 'Sistem pemesanan tiket perjalanan bus, jadwal armada, dan manajemen kursi penumpang.',
+  'project-analisis-sentimen': 'Analisis sentimen ulasan teks menggunakan pemrosesan bahasa alami (NLP) dengan Python.',
+  'website-lowongan-pekerjaan': 'Portal web pencarian lowongan kerja dan pengelolaan lamaran berbasis PHP.',
+  'Flower-Image-Classification': 'Model klasifikasi citra bunga menggunakan deep learning berbasis Python.',
+  'portoo': 'Website portofolio personal Vue 3 dengan integrasi GitHub API terkurasi dan simulasi alur n8n.'
+};
+
 const FALLBACK_REPOSITORIES = [
   {
-    id: 101,
+    id: 201,
+    name: 'seruputKunyah-web',
+    language: 'TypeScript',
+    fork: false,
+    updated_at: '2026-10-28T17:36:06Z',
+    html_url: 'https://github.com/Najiann/seruputKunyah-web',
+    description: CURATED_REPO_DESCRIPTIONS['seruputKunyah-web']
+  },
+  {
+    id: 202,
     name: 'Inventory-Management-System',
     language: 'Blade',
     fork: false,
+    updated_at: '2026-10-09T05:42:52Z',
     html_url: 'https://github.com/Najiann/Inventory-Management-System',
-    inferred_desc: 'Sistem manajemen inventaris berbasis web untuk pencatatan stok, alur keluar-masuk barang, dan pelaporan terstruktur.'
+    description: CURATED_REPO_DESCRIPTIONS['Inventory-Management-System']
   },
   {
-    id: 102,
+    id: 203,
     name: 'Stunting_Prediction',
     language: 'Blade',
     fork: false,
+    updated_at: '2026-07-17T19:07:16Z',
     html_url: 'https://github.com/Najiann/Stunting_Prediction',
-    inferred_desc: 'Aplikasi web pemantauan gizi dan prediksi risiko stunting balita berbasis parameter antropometri.'
+    description: CURATED_REPO_DESCRIPTIONS['Stunting_Prediction']
   },
   {
-    id: 103,
+    id: 204,
     name: 'Stunting_Model_ML',
     language: 'Python',
     fork: false,
+    updated_at: '2026-07-14T13:34:51Z',
     html_url: 'https://github.com/Najiann/Stunting_Model_ML',
-    inferred_desc: 'Model klasifikasi machine learning untuk analisis data dan prediksi stunting (Capstone Proyek DBS Foundation x Dicoding).'
+    description: CURATED_REPO_DESCRIPTIONS['Stunting_Model_ML']
   },
   {
-    id: 104,
+    id: 205,
     name: 'CosRent',
     language: 'PHP',
     fork: false,
+    updated_at: '2026-03-13T17:31:35Z',
     html_url: 'https://github.com/Najiann/CosRent',
-    inferred_desc: 'Platform web katalog dan manajemen reservasi persewaan kostum berbasis PHP dan MySQL.'
+    description: CURATED_REPO_DESCRIPTIONS['CosRent']
   },
   {
-    id: 105,
+    id: 206,
     name: 'Tripz-bus',
     language: 'Blade',
     fork: false,
+    updated_at: '2025-10-23T22:11:21Z',
     html_url: 'https://github.com/Najiann/Tripz-bus',
-    inferred_desc: 'Sistem pemesanan tiket perjalanan bus dan jadwal armada dengan pengelolaan kursi penumpang.'
+    description: CURATED_REPO_DESCRIPTIONS['Tripz-bus']
   },
   {
-    id: 106,
-    name: 'portoo',
-    language: 'Vue',
+    id: 207,
+    name: 'project-analisis-sentimen',
+    language: 'Jupyter Notebook',
     fork: false,
-    html_url: 'https://github.com/Najiann/portoo',
-    inferred_desc: 'Aplikasi portofolio interaktif berbasis Vue 3 dengan visualisasi alur automasi n8n dan integrasi GitHub API.'
+    updated_at: '2025-04-25T02:57:14Z',
+    html_url: 'https://github.com/Najiann/project-analisis-sentimen',
+    description: CURATED_REPO_DESCRIPTIONS['project-analisis-sentimen']
   },
   {
-    id: 107,
-    name: 'ukklat',
+    id: 208,
+    name: 'website-lowongan-pekerjaan',
     language: 'PHP',
     fork: false,
-    html_url: 'https://github.com/Najiann/ukklat',
-    inferred_desc: 'Repositori latihan Uji Kompetensi Keahlian (UKK) mencakup integrasi database relasional dan otentikasi peran.'
-  },
-  {
-    id: 108,
-    name: 'lsplatihan',
-    language: 'PHP',
-    fork: false,
-    html_url: 'https://github.com/Najiann/lsplatihan',
-    inferred_desc: 'Implementasi standar kompetensi kejuruan Lembaga Sertifikasi Profesi (LSP) untuk web developer.'
+    updated_at: '2025-06-14T13:10:39Z',
+    html_url: 'https://github.com/Najiann/website-lowongan-pekerjaan',
+    description: CURATED_REPO_DESCRIPTIONS['website-lowongan-pekerjaan']
   }
 ];
 
@@ -1112,120 +1062,140 @@ const DEFAULT_CERTIFICATES = [
     statusType: 'physical',
     statusLabel: 'Sertifikat Fisik',
     statusClass: 'status-pending',
-    description: 'Menyelesaikan kurikulum intensif machine learning, eksplorasi data dengan Python dan SQL, serta pembuatan model klasifikasi capstone.',
-    verificationNote: 'Lulusan resmi program DBS Foundation Coding Camp 2025 (Track Machine Learning Engineer).',
+    description: 'Menyelesaikan program intensif machine learning dengan Python, SQL, serta proyek akhir klasifikasi risiko stunting.',
+    verificationNote: 'Lulusan program DBS Foundation Coding Camp 2025 (Track Machine Learning Engineer).',
     fileUrl: ''
   },
   {
     id: 'cert-2',
     title: 'Sertifikasi Kompetensi Kejuruan RPL',
-    issuer: 'Lembaga Sertifikasi Profesi (LSP / BNSP)',
+    issuer: 'LSP / BNSP',
     year: '2025',
     category: 'Software Engineering',
     statusType: 'physical',
     statusLabel: 'Sertifikat Fisik',
     statusClass: 'status-pending',
-    description: 'Uji kompetensi resmi pemrograman terstruktur, pembuatan antarmuka web, perancangan database relasional, dan version control Git.',
-    verificationNote: 'Sertifikat kompetensi keahlian Rekayasa Perangkat Lunak tingkat SMK bidang Teknologi Informasi.',
+    description: 'Uji kompetensi resmi pemrograman terstruktur, pengembangan web, basis data relasional, dan Git.',
+    verificationNote: 'Sertifikat kompetensi keahlian Rekayasa Perangkat Lunak bidang Teknologi Informasi.',
     fileUrl: ''
   },
   {
     id: 'cert-3',
-    title: 'Digital Support & Workflow Automation Completion',
+    title: 'Digital Support & Workflow Automation',
     issuer: 'PT Mafi Global Asia',
     year: '2026',
     category: 'Workflow Automation',
     statusType: 'verified',
     statusLabel: 'Terverifikasi',
     statusClass: 'status-verified',
-    description: 'Tuntas menyelesaikan program magang kerja dengan fokus pengembangan automasi n8n, CRM leads, sinkronisasi inventaris, dan optimasi WordPress.',
+    description: 'Praktik industri pengembangan automasi n8n, sinkronisasi CRM, bot WhatsApp, dan optimasi WordPress.',
     verificationNote: 'Surat keterangan praktik industri periode 2025 sampai 2026 di PT Mafi Global Asia.',
     fileUrl: ''
   }
 ];
 
+const DEFAULT_AVATAR_URL = 'https://avatars.githubusercontent.com/u/139132392?v=4'
+
 export default {
   name: 'App',
   data() {
     return {
-      currentTheme: 'dark',
-      isMobileMenuOpen: false,
+      currentTheme: 'light',
+      isMenuOpen: false,
+      avatarFailed: false,
+      profileAvatarUrl: DEFAULT_AVATAR_URL,
+      avatarUrlInput: '',
 
-      // Workflow Interactive Pipeline
+      // Scroll & Reveal State
+      scrollY: 0,
+      scrollProgress: 0,
+      revealObserver: null,
+      visibleSections: {
+        overview: false,
+        workflow: false,
+        projects: false,
+        skills: false,
+        contact: false
+      },
+
+      // Spotlight Certificate Index
+      activeCertIndex: 0,
+
+      // Workflow Pipeline
       activeWorkflowIndex: 0,
+      isWorkflowPlaying: false,
+      workflowTimer: null,
       workflowSteps: [
         {
           id: 'step-webhook',
-          role: '01. Trigger Event',
+          shortName: 'Webhook',
           name: 'Webhook Event Pesanan',
-          type: 'Node: Webhook HTTP Post',
-          description: 'Menerima data payload secara real-time dari formulir checkout website atau sistem kasir pelanggan.',
-          inputSample: 'POST /webhook/order-created\n{\n  "order_id": "ORD-9421",\n  "customer_phone": "6281234567890",\n  "total_amount": 250000,\n  "status": "pending_payment"\n}',
-          outputSample: '{\n  "status": "accepted",\n  "queued_at": "2026-10-08T23:30:00Z",\n  "event": "ORDER_PROCESSED"\n}',
-          impact: 'Mencegah input manual transaksi dan merespons event pesanan dalam hitungan milidetik.'
+          type: 'HTTP POST Trigger',
+          description: 'Menangkap data transaksi secara real-time saat pelanggan mengirimkan formulir pesanan.',
+          inputSample: 'POST /webhook/order\n{\n  "order_id": "ORD-9421",\n  "phone": "6281234567890"\n}',
+          outputSample: '{\n  "status": "accepted",\n  "event": "ORDER_QUEUED"\n}',
+          impact: 'Merespons pesanan otomatis dalam hitungan milidetik.'
         },
         {
           id: 'step-transform',
-          role: '02. Transformasi',
-          name: 'Pembersihan & Validasi JSON',
-          type: 'Node: Code (JavaScript / JSON)',
-          description: 'Memvalidasi format nomor WhatsApp, menghitung kalkulasi diskon, dan memastikan integritas data sebelum masuk database.',
-          inputSample: 'function validatePayload(item) {\n  const phone = normalizePhone(item.phone);\n  return { valid: true, cleanPhone: phone };\n}',
-          outputSample: '{\n  "is_valid": true,\n  "normalized_phone": "6281234567890",\n  "timestamp": 1728430200\n}',
-          impact: 'Mengeliminasi kegagalan kirim pesan akibat format nomor yang tidak baku atau tidak valid.'
+          shortName: 'Validasi',
+          name: 'Normalisasi & Validasi JSON',
+          type: 'Code Node (JS)',
+          description: 'Membersihkan format nomor WhatsApp (08 ke 628) dan memvalidasi payload sebelum disimpan.',
+          inputSample: 'const phone = normalize(item.phone);\nreturn { valid: true, phone };',
+          outputSample: '{\n  "is_valid": true,\n  "phone": "6281234567890"\n}',
+          impact: 'Mencegah pesan gagal terkirim akibat format nomor salah.'
         },
         {
           id: 'step-crm',
-          role: '03. Integrasi Data',
-          name: 'Pembaruan CRM & Spreadsheet',
-          type: 'Node: CRM / Database Sync',
-          description: 'Mencatat data transaksi ke tabel CRM perusahaan dan memperbarui status inventaris secara terpusat.',
-          inputSample: 'UPSERT INTO customers_orders\nSET status = "awaiting_payment"\nWHERE order_id = "ORD-9421";',
-          outputSample: '{\n  "db_affected_rows": 1,\n  "crm_lead_updated": true,\n  "inventory_locked": true\n}',
-          impact: 'Seluruh tim operasional dan penjualan memiliki data transaksi yang sinkron tanpa duplikasi manual.'
+          shortName: 'Sinkron CRM',
+          name: 'Pembaruan CRM & Stok',
+          type: 'Database & Sheet Sync',
+          description: 'Menyimpan log transaksi ke tabel CRM serta memperbarui status stok secara terpusat.',
+          inputSample: 'UPSERT INTO orders\nSET status = "awaiting_payment"\nWHERE id = "ORD-9421";',
+          outputSample: '{\n  "crm_updated": true,\n  "inventory_synced": true\n}',
+          impact: 'Tim operasional melihat status stok dan pesanan yang seragam.'
         },
         {
           id: 'step-broadcast',
-          role: '04. Notifikasi',
+          shortName: 'Notifikasi WA',
           name: 'Broadcast WhatsApp Otomatis',
-          type: 'Node: WhatsApp Gateway',
-          description: 'Mengirimkan template pesan berisi rincian pesanan dan tautan pembayaran resmi ke WhatsApp pelanggan.',
-          inputSample: 'SEND_TEMPLATE_MESSAGE {\n  "to": "6281234567890",\n  "template": "payment_instruction",\n  "order_id": "ORD-9421"\n}',
-          outputSample: '{\n  "gateway_status": "DELIVERED",\n  "message_id": "wamid.HBgL...",\n  "delivery_time_ms": 340\n}',
-          impact: 'Meningkatkan konversi pembayaran hingga 30% karena instruksi bayar dikirim langsung ke chat pembeli.'
+          type: 'WhatsApp Gateway',
+          description: 'Mengirimkan rincian tagihan dan instruksi pembayaran langsung ke WhatsApp pelanggan.',
+          inputSample: 'SEND_TEMPLATE {\n  "to": "6281234567890",\n  "order_id": "ORD-9421"\n}',
+          outputSample: '{\n  "status": "DELIVERED",\n  "latency_ms": 340\n}',
+          impact: 'Pembeli menerima invoice instan tanpa proses manual.'
         }
       ],
 
-      // Skills Category Filter
+      // Skills
       activeSkillCategory: 'all',
       skillCategories: [
-        { id: 'all', label: 'Semua Keahlian' },
-        { id: 'automation', label: 'Automasi & Integrasi' },
-        { id: 'web', label: 'Pengembangan Web' },
-        { id: 'data', label: 'Data & Machine Learning' }
+        { id: 'all', label: 'Semua' },
+        { id: 'automation', label: 'Automasi' },
+        { id: 'web', label: 'Web' },
+        { id: 'data', label: 'Data & ML' }
       ],
       skillsList: [
-        { name: 'n8n Workflow', category: 'automation', categoryLabel: 'Automasi', usage: 'Membangun pipeline automasi logika bisnis, webhook, dan integrasi multi-aplikasi.' },
-        { name: 'WhatsApp Bot & Gateway', category: 'automation', categoryLabel: 'Automasi', usage: 'Implementasi broadcast, auto-responder, dan reminder tagihan otomatis.' },
-        { name: 'REST API & Webhooks', category: 'automation', categoryLabel: 'Automasi', usage: 'Menghubungkan layanan pihak ketiga dan menyinkronkan data antar sistem.' },
-        { name: 'PHP & CodeIgniter', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Pengembangan aplikasi web berbasis arsitektur MVC dan sistem database relasional.' },
-        { name: 'Laravel (Blade)', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Perancangan web aplikasi terstruktur, manajemen inventaris, dan routing.' },
-        { name: 'Vue.js 3', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Antarmuka pengguna interaktif, reaktif, dan performa tinggi.' },
-        { name: 'HTML5 & CSS Modern', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Tata letak responsif murni, semantik rapi, dan kepatuhan kontras WCAG AA.' },
-        { name: 'Git & GitHub', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Manajemen versi kode, branching, commit teratur, dan kolaborasi tim.' },
-        { name: 'Python & Pandas', category: 'data', categoryLabel: 'Data & ML', usage: 'Manipulasi data tabular, pembersihan data mentah, dan analisis statistik.' },
-        { name: 'Machine Learning', category: 'data', categoryLabel: 'Data & ML', usage: 'Pengembangan model prediksi supervised untuk proyek klasifikasi terarah.' },
-        { name: 'SQL & MySQL', category: 'data', categoryLabel: 'Data & ML', usage: 'Perancangan skema relasional, query optimasi, dan integritas data transaksi.' },
-        { name: 'WordPress & SEO', category: 'web', categoryLabel: 'Pengembangan Web', usage: 'Pengelolaan CMS, optimasi halaman, dan struktur ramah mesin pencari.' }
+        { name: 'n8n Workflow', category: 'automation', categoryLabel: 'Automasi', usage: 'Pipeline bisnis, webhook & sinkronisasi CRM' },
+        { name: 'WhatsApp Gateway', category: 'automation', categoryLabel: 'Automasi', usage: 'Broadcast otomatis & pengingat tagihan' },
+        { name: 'REST API & Webhook', category: 'automation', categoryLabel: 'Automasi', usage: 'Integrasi layanan pihak ketiga real-time' },
+        { name: 'Laravel & Blade', category: 'web', categoryLabel: 'Web', usage: 'Aplikasi web MVC, autentikasi & CRUD rapi' },
+        { name: 'PHP & CodeIgniter', category: 'web', categoryLabel: 'Web', usage: 'Sistem informasi & database relasional' },
+        { name: 'Vue 3 & TypeScript', category: 'web', categoryLabel: 'Web', usage: 'Antarmuka web interaktif & responsif' },
+        { name: 'MySQL & SQL', category: 'data', categoryLabel: 'Data & ML', usage: 'Perancangan skema & optimasi kueri data' },
+        { name: 'Python & ML', category: 'data', categoryLabel: 'Data & ML', usage: 'Analisis data, Pandas & model klasifikasi' },
+        { name: 'Git & WordPress SEO', category: 'web', categoryLabel: 'Web', usage: 'Version control kolaboratif & manajemen CMS' }
       ],
 
-      // Certificates State (Admin Panel managed)
+      // Admin & Certificates
       isAdminAuthorized: false,
       isPinModalOpen: false,
       adminPinInput: '',
       pinErrorMsg: '',
       monogramClickCount: 0,
       monogramTimer: null,
+      adminTab: 'projects',
       certificates: [],
       selectedCertificate: null,
       isAdminModalOpen: false,
@@ -1239,20 +1209,20 @@ export default {
         fileUrl: ''
       },
 
-      // GitHub Projects State
-      repos: [],
+      // Curated GitHub Projects
+      allFetchedRepos: [],
+      featuredRepoNames: [...DEFAULT_FEATURED_REPOS],
       repoLoading: true,
       repoError: null,
       activeRepoFilter: 'all',
       repoSearchQuery: '',
       repoFilters: [
-        { id: 'all', label: 'Semua Proyek' },
-        { id: 'web', label: 'Web & PHP' },
-        { id: 'ml', label: 'Machine Learning' },
-        { id: 'frontend', label: 'Vue & Frontend' }
+        { id: 'all', label: 'Semua' },
+        { id: 'web', label: 'Web & Aplikasi' },
+        { id: 'ml', label: 'Data & ML' }
       ],
 
-      // Contact Form State
+      // Contact
       contactForm: {
         name: '',
         email: '',
@@ -1267,38 +1237,50 @@ export default {
     currentWorkflow() {
       return this.workflowSteps[this.activeWorkflowIndex] || this.workflowSteps[0]
     },
+    activeSpotlightCert() {
+      if (!this.certificates.length) return null
+      return this.certificates[this.activeCertIndex % this.certificates.length]
+    },
     filteredSkills() {
-      if (this.activeSkillCategory === 'all') {
-        return this.skillsList
-      }
+      if (this.activeSkillCategory === 'all') return this.skillsList
       return this.skillsList.filter(s => s.category === this.activeSkillCategory)
     },
+    curatedRepos() {
+      const featuredSet = new Set(this.featuredRepoNames.map(n => n.toLowerCase()))
+      return this.allFetchedRepos.filter(r => featuredSet.has((r.name || '').toLowerCase()))
+    },
     filteredRepos() {
-      let list = this.repos
+      let list = this.curatedRepos
 
-      // Apply category filter
       if (this.activeRepoFilter === 'web') {
         list = list.filter(r => {
           const lang = (r.language || '').toLowerCase()
-          return lang.includes('php') || lang.includes('blade') || r.name.toLowerCase().includes('php')
+          return (
+            lang.includes('php') ||
+            lang.includes('blade') ||
+            lang.includes('typescript') ||
+            lang.includes('vue') ||
+            lang.includes('javascript')
+          )
         })
       } else if (this.activeRepoFilter === 'ml') {
         list = list.filter(r => {
           const lang = (r.language || '').toLowerCase()
-          return lang.includes('python') || lang.includes('jupyter') || r.name.toLowerCase().includes('ml') || r.name.toLowerCase().includes('model')
-        })
-      } else if (this.activeRepoFilter === 'frontend') {
-        list = list.filter(r => {
-          const lang = (r.language || '').toLowerCase()
-          return lang.includes('vue') || lang.includes('javascript') || lang.includes('html')
+          const name = (r.name || '').toLowerCase()
+          return (
+            lang.includes('python') ||
+            lang.includes('jupyter') ||
+            name.includes('ml') ||
+            name.includes('sentimen') ||
+            name.includes('classification')
+          )
         })
       }
 
-      // Apply search query
       if (this.repoSearchQuery.trim()) {
         const q = this.repoSearchQuery.toLowerCase()
         list = list.filter(r => {
-          const title = (r.name || '').toLowerCase()
+          const title = this.formatRepoTitle(r.name).toLowerCase()
           const lang = (r.language || '').toLowerCase()
           const desc = this.getRepoDescription(r).toLowerCase()
           return title.includes(q) || lang.includes(q) || desc.includes(q)
@@ -1310,19 +1292,97 @@ export default {
   },
   mounted() {
     this.initTheme()
+    this.loadProfileAvatar()
     this.checkAdminAccess()
+    this.loadFeaturedReposPreference()
     this.loadCertificates()
     this.fetchRepositories()
+    this.setupScrollReveal()
+    this.handleScroll()
+    window.addEventListener('scroll', this.handleScroll, { passive: true })
     window.addEventListener('keydown', this.handleGlobalKeydown)
   },
   beforeUnmount() {
+    window.removeEventListener('scroll', this.handleScroll)
     window.removeEventListener('keydown', this.handleGlobalKeydown)
     if (this.monogramTimer) clearTimeout(this.monogramTimer)
+    if (this.workflowTimer) clearInterval(this.workflowTimer)
+    if (this.revealObserver) this.revealObserver.disconnect()
   },
   methods: {
+    // Scroll Progress & Reveal
+    handleScroll() {
+      this.scrollY = window.scrollY || 0
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      this.scrollProgress = docHeight > 0 ? Math.min(100, Math.max(0, (this.scrollY / docHeight) * 100)) : 0
+    },
+    setupScrollReveal() {
+      if (!('IntersectionObserver' in window)) {
+        Object.keys(this.visibleSections).forEach(k => {
+          this.visibleSections[k] = true
+        })
+        return
+      }
+
+      this.revealObserver = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const key = entry.target.getAttribute('data-reveal')
+              if (key && key in this.visibleSections) {
+                this.visibleSections[key] = true
+              }
+              this.revealObserver.unobserve(entry.target)
+            }
+          })
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+      )
+
+      this.$nextTick(() => {
+        document.querySelectorAll('[data-reveal]').forEach(el => {
+          this.revealObserver.observe(el)
+        })
+      })
+    },
+
+    // Spotlight Certificate Pager
+    nextCertSpotlight() {
+      if (!this.certificates.length) return
+      this.activeCertIndex = (this.activeCertIndex + 1) % this.certificates.length
+    },
+    prevCertSpotlight() {
+      if (!this.certificates.length) return
+      this.activeCertIndex = (this.activeCertIndex - 1 + this.certificates.length) % this.certificates.length
+    },
+
+    // Interactive Workflow Playback
+    selectWorkflowStep(idx) {
+      this.activeWorkflowIndex = idx
+      if (this.isWorkflowPlaying) {
+        this.stopWorkflowPlayback()
+      }
+    },
+    toggleWorkflowPlayback() {
+      if (this.isWorkflowPlaying) {
+        this.stopWorkflowPlayback()
+      } else {
+        this.isWorkflowPlaying = true
+        this.workflowTimer = setInterval(() => {
+          this.activeWorkflowIndex = (this.activeWorkflowIndex + 1) % this.workflowSteps.length
+        }, 2500)
+      }
+    },
+    stopWorkflowPlayback() {
+      this.isWorkflowPlaying = false
+      if (this.workflowTimer) {
+        clearInterval(this.workflowTimer)
+        this.workflowTimer = null
+      }
+    },
+
     // Secret Admin Gate
     checkAdminAccess() {
-      // 1. Check URL query parameter (e.g. ?admin=jihan or ?admin=secret)
       const params = new URLSearchParams(window.location.search)
       const adminParam = params.get('admin') || params.get('secret')
       if (adminParam === 'jihan' || adminParam === 'jihan2026' || adminParam === 'secret') {
@@ -1333,13 +1393,11 @@ export default {
         return
       }
 
-      // 2. Check persistent localStorage
       if (localStorage.getItem('jihan_admin_auth') === 'true') {
         this.isAdminAuthorized = true
       }
     },
     handleGlobalKeydown(e) {
-      // Shortcut: Ctrl + Shift + A (or Cmd + Shift + A)
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
         e.preventDefault()
         this.isPinModalOpen = true
@@ -1353,7 +1411,6 @@ export default {
         this.monogramClickCount = 0
       }, 3000)
 
-      // 5 clicks triggers secret PIN modal
       if (this.monogramClickCount >= 5) {
         this.monogramClickCount = 0
         this.isPinModalOpen = true
@@ -1384,32 +1441,121 @@ export default {
       this.closeAdminModal()
     },
 
-    // Theme Switcher
+    // Theme
     initTheme() {
-      const saved = localStorage.getItem('jihan_portfolio_theme')
+      const saved = localStorage.getItem('jihan_portfolio_theme_v2')
       if (saved === 'light' || saved === 'dark') {
         this.currentTheme = saved
       } else {
-        this.currentTheme = 'dark'
+        this.currentTheme = 'light'
       }
       document.documentElement.setAttribute('data-theme', this.currentTheme)
     },
     toggleTheme() {
       this.currentTheme = this.currentTheme === 'dark' ? 'light' : 'dark'
       document.documentElement.setAttribute('data-theme', this.currentTheme)
-      localStorage.setItem('jihan_portfolio_theme', this.currentTheme)
+      localStorage.setItem('jihan_portfolio_theme_v2', this.currentTheme)
     },
 
-    // Certificate Formatting & Management
+    // Profile Avatar (Discord / Custom PFP)
+    loadProfileAvatar() {
+      try {
+        const saved = localStorage.getItem('jihan_custom_pfp')
+        if (saved && saved.trim()) {
+          this.profileAvatarUrl = saved
+          this.avatarFailed = false
+          if (saved.startsWith('http')) {
+            this.avatarUrlInput = saved
+          }
+          return
+        }
+      } catch (e) {
+        console.warn('Gagal memuat foto profil:', e)
+      }
+      this.profileAvatarUrl = DEFAULT_AVATAR_URL
+    },
+    saveProfileAvatarUrl() {
+      const url = this.avatarUrlInput.trim()
+      if (!url) return
+      this.profileAvatarUrl = url
+      this.avatarFailed = false
+      try {
+        localStorage.setItem('jihan_custom_pfp', url)
+      } catch (e) {
+        console.error('Gagal menyimpan URL foto profil:', e)
+      }
+    },
+    handleAvatarFileChange(e) {
+      const file = e.target.files && e.target.files[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          this.profileAvatarUrl = reader.result
+          this.avatarFailed = false
+          try {
+            localStorage.setItem('jihan_custom_pfp', reader.result)
+          } catch (err) {
+            console.error('Ukuran gambar terlalu besar untuk penyimpanan lokal:', err)
+          }
+        }
+      }
+      reader.readAsDataURL(file)
+    },
+    resetProfileAvatar() {
+      this.profileAvatarUrl = DEFAULT_AVATAR_URL
+      this.avatarUrlInput = ''
+      this.avatarFailed = false
+      localStorage.removeItem('jihan_custom_pfp')
+    },
+
+    // GitHub Curation Management
+    loadFeaturedReposPreference() {
+      try {
+        const stored = localStorage.getItem('jihan_featured_repos')
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            this.featuredRepoNames = parsed
+            return
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memuat daftar repo pilihan:', e)
+      }
+      this.featuredRepoNames = [...DEFAULT_FEATURED_REPOS]
+    },
+    saveFeaturedReposPreference() {
+      try {
+        localStorage.setItem('jihan_featured_repos', JSON.stringify(this.featuredRepoNames))
+      } catch (e) {
+        console.error('Gagal menyimpan pilihan repo:', e)
+      }
+    },
+    isRepoFeatured(name) {
+      return this.featuredRepoNames.some(n => n.toLowerCase() === (name || '').toLowerCase())
+    },
+    toggleFeaturedRepo(name) {
+      if (this.isRepoFeatured(name)) {
+        this.featuredRepoNames = this.featuredRepoNames.filter(n => n.toLowerCase() !== name.toLowerCase())
+      } else {
+        this.featuredRepoNames.push(name)
+      }
+      this.saveFeaturedReposPreference()
+    },
+    resetDefaultFeaturedRepos() {
+      this.featuredRepoNames = [...DEFAULT_FEATURED_REPOS]
+      this.saveFeaturedReposPreference()
+    },
+
+    // Certificates
     getCleanStatusLabel(cert) {
       if (!cert) return 'Terverifikasi'
       const label = cert.statusLabel || ''
       if (label.includes('Digital') || cert.statusType === 'digital') return 'Berkas Digital'
       if (label.includes('Fisik') || cert.statusType === 'physical') return 'Sertifikat Fisik'
       if (label.includes('Magang') || label.includes('Verifikasi') || cert.statusType === 'verified') return 'Terverifikasi'
-      // Strip any bracket characters
-      const clean = label.replace(/[\[\]]/g, '').trim()
-      return clean || 'Terverifikasi'
+      return label.replace(/[\[\]]/g, '').trim() || 'Terverifikasi'
     },
     loadCertificates() {
       try {
@@ -1417,7 +1563,6 @@ export default {
         if (stored) {
           const parsed = JSON.parse(stored)
           if (Array.isArray(parsed) && parsed.length > 0) {
-            // Automatically clean up any legacy bracket labels in stored user cache
             this.certificates = parsed.map(c => ({
               ...c,
               statusLabel: this.getCleanStatusLabel(c)
@@ -1426,7 +1571,7 @@ export default {
           }
         }
       } catch (e) {
-        console.warn('Gagal membaca sertifikat dari localStorage:', e)
+        console.warn('Gagal membaca sertifikat:', e)
       }
       this.certificates = [...DEFAULT_CERTIFICATES]
       this.saveCertificates()
@@ -1435,11 +1580,12 @@ export default {
       try {
         localStorage.setItem('jihan_portfolio_certificates', JSON.stringify(this.certificates))
       } catch (e) {
-        console.error('Gagal menyimpan sertifikat ke localStorage:', e)
+        console.error('Gagal menyimpan sertifikat:', e)
       }
     },
     resetDefaultCertificates() {
       this.certificates = [...DEFAULT_CERTIFICATES]
+      this.activeCertIndex = 0
       this.saveCertificates()
     },
     selectCertificate(cert) {
@@ -1455,9 +1601,7 @@ export default {
       this.isAdminModalOpen = false
     },
     addNewCertificate() {
-      if (!this.newCert.title.trim() || !this.newCert.issuer.trim()) {
-        return
-      }
+      if (!this.newCert.title.trim() || !this.newCert.issuer.trim()) return
 
       let statusLabel = 'Sertifikat Fisik'
       let statusClass = 'status-pending'
@@ -1470,24 +1614,22 @@ export default {
         statusClass = 'status-verified'
       }
 
-      const item = {
+      this.certificates.unshift({
         id: 'cert-' + Date.now(),
         title: this.newCert.title.trim(),
         issuer: this.newCert.issuer.trim(),
         year: this.newCert.year.trim() || '2026',
         category: this.newCert.category,
         statusType: this.newCert.statusType,
-        statusLabel: statusLabel,
-        statusClass: statusClass,
+        statusLabel,
+        statusClass,
         description: this.newCert.description.trim(),
         verificationNote: 'Diperbarui via Panel Admin Portofolio.',
         fileUrl: this.newCert.fileUrl.trim()
-      }
-
-      this.certificates.unshift(item)
+      })
+      this.activeCertIndex = 0
       this.saveCertificates()
 
-      // Reset Form
       this.newCert = {
         title: '',
         issuer: '',
@@ -1500,65 +1642,64 @@ export default {
     },
     deleteCertificate(id) {
       this.certificates = this.certificates.filter(c => c.id !== id)
+      this.activeCertIndex = 0
       this.saveCertificates()
       if (this.selectedCertificate && this.selectedCertificate.id === id) {
         this.selectedCertificate = null
       }
     },
 
-    // GitHub Repositories Fetching
+    // GitHub API Fetching
     async fetchRepositories() {
       this.repoLoading = true
       this.repoError = null
 
       try {
-        const response = await fetch('https://api.github.com/users/Najiann/repos?sort=updated&per_page=15')
+        const response = await fetch('https://api.github.com/users/Najiann/repos?sort=updated&per_page=100')
         if (!response.ok) {
-          throw new Error('Gagal mengambil data dari GitHub API (status: ' + response.status + ')')
+          throw new Error('Gagal memuat data dari GitHub API')
         }
 
         const data = await response.json()
         if (Array.isArray(data) && data.length > 0) {
-          const original = data.filter(repo => !repo.fork && repo.name !== 'Najiann')
-          if (original.length > 0) {
-            this.repos = original
-          } else {
-            this.repos = FALLBACK_REPOSITORIES
-          }
+          this.allFetchedRepos = data.filter(repo => !repo.fork && repo.name !== 'Najiann')
         } else {
-          this.repos = FALLBACK_REPOSITORIES
+          this.allFetchedRepos = FALLBACK_REPOSITORIES
         }
       } catch (err) {
-        console.warn('Menggunakan data repositori lokal terverifikasi:', err)
-        this.repos = FALLBACK_REPOSITORIES
+        console.warn('Menggunakan data repositori pilihan lokal:', err)
+        this.allFetchedRepos = FALLBACK_REPOSITORIES
       } finally {
         this.repoLoading = false
       }
     },
     formatRepoTitle(name) {
-      if (!name) return 'Repositori'
+      if (!name) return 'Proyek'
       return name
         .replace(/[-_]/g, ' ')
         .split(' ')
         .map(w => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ')
     },
+    formatYear(iso) {
+      if (!iso) return '2026'
+      return new Date(iso).getFullYear()
+    },
     getRepoDescription(repo) {
       if (repo.description && repo.description.trim()) {
         return repo.description
       }
-      const match = FALLBACK_REPOSITORIES.find(f => f.name.toLowerCase() === (repo.name || '').toLowerCase())
-      if (match && match.inferred_desc) {
-        return match.inferred_desc
+      if (CURATED_REPO_DESCRIPTIONS[repo.name]) {
+        return CURATED_REPO_DESCRIPTIONS[repo.name]
       }
-      return 'Repositori proyek berbasis ' + (repo.language || 'kode sumber') + ' terdaftar di profil GitHub @Najiann.'
+      return 'Proyek ' + (repo.language || 'software') + ' terkurasi di @Najiann.'
     },
     clearRepoFilters() {
       this.activeRepoFilter = 'all'
       this.repoSearchQuery = ''
     },
 
-    // Contact Form & Clipboard Action
+    // Contact
     async copyEmail() {
       try {
         await navigator.clipboard.writeText('jihanaulia2408@gmail.com')
@@ -1574,26 +1715,27 @@ export default {
       if (!this.contactForm.name.trim() || !this.contactForm.email.trim() || !this.contactForm.message.trim()) {
         this.formFeedback = {
           type: 'error',
-          message: 'Mohon lengkapi semua kolom formulir sebelum mengirim pesan.'
+          message: 'Mohon lengkapi semua kolom sebelum mengirim.'
         }
         return
       }
 
-      const subject = encodeURIComponent('[Portofolio Inquiry] ' + this.contactForm.topic + ' - ' + this.contactForm.name)
+      const subject = encodeURIComponent('[Portofolio] ' + this.contactForm.topic + ' - ' + this.contactForm.name)
       const body = encodeURIComponent(
         'Halo Jihan,\n\n' +
-        'Nama Pengirim: ' + this.contactForm.name + '\n' +
-        'Email Kontak: ' + this.contactForm.email + '\n' +
+        'Nama: ' + this.contactForm.name + '\n' +
+        'Email: ' + this.contactForm.email + '\n' +
         'Kebutuhan: ' + this.contactForm.topic + '\n\n' +
-        'Pesan:\n' + this.contactForm.message + '\n'
+        this.contactForm.message + '\n'
       )
-      
+
       const mailtoUrl = `mailto:jihanaulia2408@gmail.com?subject=${subject}&body=${body}`
-      window.open(mailtoUrl, '_blank')
+      window.location.href = mailtoUrl
 
       this.formFeedback = {
         type: 'success',
-        message: 'Aplikasi email Anda dibuka dengan draf pesan otomatis. Siap dikirim ke jihanaulia2408@gmail.com!'
+        message: 'Draf pesan siap dikirim ke jihanaulia2408@gmail.com.',
+        mailtoUrl
       }
 
       this.contactForm = {
@@ -1608,1382 +1750,1540 @@ export default {
 </script>
 
 <style scoped>
-/* =========================================================================
-   CLEAN & MODERN SCOPED STYLES: Jihan Aulia Portfolio
-   ========================================================================= */
-
 .portfolio-root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-page);
   color: var(--text-primary);
+  position: relative;
+  overflow-x: hidden;
 }
 
-/* Accessibility Skip Link */
 .skip-link {
   position: absolute;
   top: -60px;
   left: 20px;
-  background: var(--accent);
-  color: #ffffff;
-  padding: 8px 16px;
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+  padding: 8px 14px;
   font-weight: 600;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   z-index: 9999;
-  transition: top 0.2s ease;
 }
 .skip-link:focus {
   top: 16px;
 }
 
-/* -------------------------------------------------------------------------
-   HEADER & NAVIGATION
-   ------------------------------------------------------------------------- */
+.scroll-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 200;
+  background: transparent;
+}
+.scroll-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+/* HEADER (Clean Reference Bar) */
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 100;
-  background-color: rgba(9, 13, 22, 0.85);
+  z-index: 120;
+  background: color-mix(in srgb, var(--bg-page) 86%, transparent);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-color);
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+  transition: box-shadow 0.25s ease;
 }
-
-[data-theme="light"] .site-header {
-  background-color: rgba(255, 255, 255, 0.9);
+.site-header.scrolled {
+  box-shadow: 0 1px 0 var(--border-color);
 }
 
 .header-inner {
-  max-width: 1200px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 0.9rem 1.5rem;
+  padding: 1.25rem 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
-.brand-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
-}
-
-.brand-symbol {
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--accent-border);
-  transition: transform 0.15s ease, background-color 0.15s ease;
-  user-select: none;
-}
-.brand-symbol:hover {
-  transform: scale(1.05);
-}
-
-.brand-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-name {
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  line-height: 1.2;
-}
-
-.brand-sub {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.desktop-nav {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-}
-
-.nav-item {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  transition: color 0.15s ease;
-  padding: 0.2rem 0;
-  position: relative;
-}
-.nav-item:hover {
-  color: var(--accent);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: all 0.2s ease;
-}
-.action-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-hover);
-  background: var(--bg-surface-elevated);
-}
-
-.badge-count {
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-}
-
-.mobile-menu-btn {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 36px;
-  height: 36px;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-}
-
-.hamburger-line {
-  width: 100%;
-  height: 2px;
-  background-color: var(--text-primary);
-  border-radius: 2px;
-  transition: all 0.2s ease;
-}
-
-.mobile-nav {
-  display: none;
-  flex-direction: column;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
-  padding: 1rem 1.5rem;
-  gap: 0.75rem;
-}
-
-.mobile-nav-link {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--border-subtle);
-  transition: color 0.15s ease;
-}
-.mobile-nav-link:hover {
-  color: var(--accent);
-}
-
-/* -------------------------------------------------------------------------
-   CONTENT WRAPPER & GLOBAL SECTION STYLES
-   ------------------------------------------------------------------------- */
-.content-wrapper {
-  flex: 1;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 3rem 1.5rem 6rem 1.5rem;
-  width: 100%;
-}
-
-.section {
-  margin-bottom: 6rem;
-}
-
-.section-header {
-  margin-bottom: 2.5rem;
-}
-
-.section-tag {
-  display: inline-block;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  margin-bottom: 0.4rem;
-}
-
-.section-title {
-  font-size: 2.15rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
-  line-height: 1.25;
-  margin-bottom: 0.75rem;
-}
-
-.section-lead {
-  font-size: 1.05rem;
-  color: var(--text-secondary);
-  max-width: 720px;
-  line-height: 1.65;
-}
-
-/* -------------------------------------------------------------------------
-   BUTTON SYSTEM
-   ------------------------------------------------------------------------- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.4rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
-  white-space: nowrap;
-}
-
-.btn-primary {
-  background-color: var(--accent);
-  color: #ffffff;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
-}
-.btn-primary:hover {
-  background-color: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
-}
-
-.btn-secondary {
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-}
-.btn-secondary:hover {
-  background-color: var(--bg-surface-elevated);
-  border-color: var(--border-hover);
-  transform: translateY(-1px);
-}
-
-.btn-ghost {
-  background-color: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
-}
-.btn-ghost:hover {
-  color: var(--text-primary);
-  border-color: var(--border-hover);
-  background-color: var(--bg-surface);
-}
-
-.btn-sm {
-  padding: 0.45rem 0.9rem;
-  font-size: 0.84rem;
-}
-
-.btn-xs {
-  padding: 0.3rem 0.65rem;
-  font-size: 0.75rem;
-}
-
-.btn-block {
-  width: 100%;
-}
-
-.btn-arrow {
-  transition: transform 0.15s ease;
-}
-.btn:hover .btn-arrow {
-  transform: translateX(3px);
-}
-
-/* -------------------------------------------------------------------------
-   1. HERO SECTION
-   ------------------------------------------------------------------------- */
-.hero-section {
-  padding-top: 1.5rem;
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 3.5rem;
-  align-items: center;
-}
-
-.availability-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-full);
-  background: var(--accent-teal-soft);
-  border: 1px solid var(--accent-teal-border);
-  margin-bottom: 1.5rem;
-}
-
-.status-indicator-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--accent-teal);
-  box-shadow: 0 0 8px var(--accent-teal);
-}
-
-.availability-text {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--accent-teal);
-}
-
-.hero-heading {
-  font-size: 2.75rem;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.18;
-  color: var(--text-primary);
-  margin-bottom: 1.25rem;
-}
-
-.hero-description {
-  font-size: 1.08rem;
-  color: var(--text-secondary);
-  line-height: 1.7;
-  margin-bottom: 2rem;
-}
-
-.hero-description strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.hero-actions {
+.header-left {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  flex-wrap: wrap;
 }
 
-/* Authentic Developer Card (No tacky emojis or AI feel) */
-.hero-dev-card {
+.header-avatar-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 2px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 1.85rem;
-  box-shadow: var(--shadow-md);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.dev-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1.15rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.dev-name {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.dev-role {
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-  margin-top: 0.25rem;
-}
-
-.dev-status-tag {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--accent-teal);
-  background: var(--accent-teal-soft);
-  border: 1px solid var(--accent-teal-border);
-  padding: 3px 8px;
-  border-radius: var(--radius-full);
-  white-space: nowrap;
-}
-
-.dev-summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.dev-summary-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  font-size: 0.88rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px dashed var(--border-subtle);
-}
-
-.dev-summary-row:last-child {
-  border-bottom: none;
-}
-
-.row-term {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.header-avatar-btn:hover {
+  transform: scale(1.08) rotate(-4deg);
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px var(--accent-glow);
 }
 
-.row-detail {
+.header-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.header-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-email-link {
+  font-size: 0.9rem;
+  font-weight: 500;
   color: var(--text-primary);
-  font-weight: 600;
-  text-align: right;
-  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+.header-email-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
-.dev-card-tags {
+.header-right {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border-subtle);
+  align-items: center;
+  gap: 0.6rem;
 }
 
-.tech-pill {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+.pill-action-btn {
+  padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
-.tech-pill:hover {
+.admin-pill-btn {
   color: var(--accent);
   border-color: var(--accent-border);
 }
-
-/* -------------------------------------------------------------------------
-   2. WORKFLOW AUTOMATION PIPELINE
-   ------------------------------------------------------------------------- */
-.pipeline-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.step-navigator {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.85rem;
-}
-
-.step-nav-btn {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.15rem 1rem;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  text-align: left;
-  transition: all 0.2s ease;
-  position: relative;
-}
-.step-nav-btn:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-surface-elevated);
-}
-
-.step-nav-btn.active {
+.pill-action-btn:hover {
+  transform: translateY(-1px);
   border-color: var(--accent);
-  background: var(--bg-surface-elevated);
-  box-shadow: 0 0 0 1px var(--accent);
 }
 
-.step-index {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.step-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.step-role-label {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.step-name-label {
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  font-weight: 700;
-  line-height: 1.3;
-  margin-top: 0.15rem;
-}
-
-.pipeline-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 2rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.pipeline-card-top {
-  margin-bottom: 1.75rem;
-}
-
-.pipeline-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.node-type-pill {
-  font-size: 0.75rem;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-}
-
-.pipeline-active-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-.pipeline-desc {
-  font-size: 0.96rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.code-comparison-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.code-box {
-  background: var(--bg-input);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.code-box-header {
-  padding: 0.65rem 1rem;
-  background: rgba(0, 0, 0, 0.15);
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.code-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.code-tag {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
-
-.code-content {
-  padding: 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  overflow-x: auto;
-}
-
-.impact-callout {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius-md);
-}
-
-.impact-icon {
-  font-size: 1.2rem;
-  flex-shrink: 0;
-}
-
-.impact-content {
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  line-height: 1.5;
-}
-
-.impact-content strong {
-  color: var(--accent);
-  margin-right: 0.4rem;
-}
-
-/* -------------------------------------------------------------------------
-   3. TIMELINE & EXPERIENCE
-   ------------------------------------------------------------------------- */
-.timeline-container {
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  max-width: 860px;
-}
-
-.timeline-item {
-  display: flex;
-  gap: 1.5rem;
-  position: relative;
-}
-
-.timeline-dot-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 20px;
-  flex-shrink: 0;
-  padding-top: 0.35rem;
-}
-
-.timeline-dot {
-  width: 12px;
-  height: 12px;
+.icon-circle-btn {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--accent);
-  border: 3px solid var(--bg-page);
-  box-shadow: 0 0 0 2px var(--accent);
-  z-index: 2;
-}
-
-.timeline-line {
-  width: 2px;
-  flex: 1;
-  background-color: var(--border-color);
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.timeline-card {
-  flex: 1;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
-  margin-bottom: 2rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.timeline-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.role-title {
-  font-size: 1.15rem;
-  font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 0.2rem;
-}
-
-.org-meta {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.badge-role {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-}
-
-.badge-work {
-  background: var(--accent-teal-soft);
-  color: var(--accent-teal);
-  border: 1px solid var(--accent-teal-border);
-}
-
-.badge-study {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border: 1px solid var(--accent-border);
-}
-
-.badge-school {
-  background: var(--accent-amber-soft);
-  color: var(--accent-amber);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-}
-
-.achievement-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.achievement-list li {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  position: relative;
-  padding-left: 1.25rem;
-}
-
-.achievement-list li::before {
-  content: "•";
-  position: absolute;
-  left: 0;
-  color: var(--accent);
-  font-size: 1.1rem;
-  line-height: 1.3;
-}
-
-/* -------------------------------------------------------------------------
-   4. SKILLS SECTION
-   ------------------------------------------------------------------------- */
-.filter-tab-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin-bottom: 2rem;
-}
-
-.tab-btn {
-  padding: 0.45rem 1rem;
-  border-radius: var(--radius-full);
-  font-size: 0.85rem;
-  font-weight: 600;
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  transition: all 0.15s ease;
-}
-.tab-btn:hover {
-  color: var(--text-primary);
-  border-color: var(--border-hover);
-}
-.tab-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-.skills-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.25rem;
-}
-
-.skill-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.35rem;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-sm);
-}
-.skill-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.skill-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.65rem;
-}
-
-.skill-name {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.skill-category-tag {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-subtle);
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.skill-usage {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-/* -------------------------------------------------------------------------
-   5. CERTIFICATES SECTION
-   ------------------------------------------------------------------------- */
-.admin-notice-banner {
-  background: var(--accent-amber-soft);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  padding: 0.85rem 1.25rem;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.75rem;
-}
-
-.banner-text {
-  font-size: 0.88rem;
-  color: var(--text-primary);
-}
-
-.cert-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.35rem;
-}
-
-.cert-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-sm);
-}
-.cert-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.cert-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
-}
-
-.cert-meta-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.cert-issuer {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.cert-year {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-
-.cert-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.5rem;
-  line-height: 1.35;
-}
-
-.cert-desc {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  flex: 1;
-  margin-bottom: 1.25rem;
-}
-
-.cert-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
-  margin-top: auto;
-}
-
-.cert-cat-pill {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.status-badge {
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.status-pending {
-  background: var(--accent-amber-soft);
-  color: var(--accent-amber);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-}
-
-.status-verified, .status-digital {
-  background: var(--accent-teal-soft);
-  color: var(--accent-teal);
-  border: 1px solid var(--accent-teal-border);
-}
-
-.cert-link-text {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--accent);
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  white-space: nowrap;
+  justify-content: center;
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.icon-circle-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
-.arrow-glyph {
-  transition: transform 0.15s ease;
+.hamburger-bars {
+  width: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.cert-card:hover .arrow-glyph {
+.hamburger-bars span {
+  display: block;
+  width: 100%;
+  height: 1.8px;
+  border-radius: 2px;
+  background: var(--text-primary);
+  transition: transform 0.22s ease;
+}
+.hamburger-bars.open span:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+.hamburger-bars.open span:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.menu-anchor {
+  position: relative;
+}
+
+.floating-nav {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 150;
+}
+
+.floating-nav-link {
+  padding: 0.62rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.floating-nav-link:hover {
+  background: var(--bg-card);
+  color: var(--accent);
   transform: translateX(3px);
 }
 
-/* -------------------------------------------------------------------------
-   6. PROJECTS SECTION
-   ------------------------------------------------------------------------- */
-.projects-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
+.popover-enter-active,
+.popover-leave-active {
+  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.popover-enter-from,
+.popover-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
 }
 
-.search-wrapper {
-  position: relative;
-  width: 280px;
-}
-
-.search-icon {
-  position: absolute;
-  left: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.search-input {
+/* CONTAINER */
+.page-container {
+  flex: 1;
+  max-width: 1000px;
   width: 100%;
-  padding: 0.5rem 0.85rem 0.5rem 2.2rem;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface);
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 5rem;
+}
+
+/* HERO SECTION */
+.hero-section {
+  padding: 2.25rem 0 3.75rem;
+}
+
+.hero-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.hero-statement {
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 4.9vw, 3.35rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.18;
   color: var(--text-primary);
-  font-size: 0.85rem;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-.search-input:focus {
-  border-color: var(--accent);
+  margin-bottom: 1.85rem;
 }
 
-.repos-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.35rem;
-}
-
-.repo-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
+.hero-line {
   display: flex;
-  flex-direction: column;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-sm);
-}
-.repo-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.repo-card-top {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
+  gap: 0.22em;
 }
 
-.repo-lang-pill {
+.muted-word {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.accent-word {
+  color: var(--accent);
+}
+
+.inline-avatar-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 0.28em;
+  background: var(--bg-surface);
+  padding: 3px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+  transform: rotate(-4deg);
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.32s ease;
+  vertical-align: middle;
+  margin: 0 0.05em;
+}
+.inline-avatar-wrap:hover {
+  transform: rotate(3deg) scale(1.1);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+}
+
+.inline-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.2em;
+  filter: grayscale(100%) contrast(1.06);
+  transition: filter 0.3s ease;
+}
+.inline-avatar-wrap:hover .inline-avatar-img {
+  filter: grayscale(0%) contrast(1);
+}
+
+.inline-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 0.2em;
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+  font-size: 0.45em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.collab-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.75rem;
+  padding: 0.34rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  margin-left: 0.4rem;
+  vertical-align: middle;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, color 0.2s ease;
+}
+.collab-badge:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.collab-arrow {
+  color: var(--accent);
+  transition: transform 0.2s ease;
+}
+.collab-badge:hover .collab-arrow {
+  transform: translate(2px, -2px);
 }
 
-.lang-color-dot {
+.hero-anim {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes hero-rise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.btn-pill-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.24s ease;
+}
+.btn-pill-dark:hover {
+  background: var(--btn-dark-hover);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.42);
+}
+.btn-sm-pill {
+  padding: 0.58rem 1.25rem;
+  font-size: 0.84rem;
+}
+
+.btn-pill-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.52rem 1.15rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.btn-pill-outline:hover {
+  border-color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.hero-cta-note {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  max-width: 34ch;
+  line-height: 1.48;
+}
+
+/* SCROLL REVEAL */
+.reveal-block {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* BENTO CARD SYSTEM (Matching Reference Soft Surface + White Pill Tag) */
+.bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.22s ease;
+}
+.bento-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.bento-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.78rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  width: fit-content;
+}
+
+.bento-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.wrap-top {
+  flex-wrap: wrap;
+}
+
+/* TOP BENTO GRID (3 Columns) */
+.bento-top-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+  margin-bottom: 1.15rem;
+}
+
+/* CARD 1: EXPERIENCE TIMELINE */
+.experience-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.timeline-scroll-wrap {
+  position: relative;
+  padding-top: 0.25rem;
+}
+
+.timeline-list {
+  list-style: none;
+  position: relative;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+.timeline-list::before {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 6px;
+  bottom: 8px;
+  width: 1.5px;
+  background: var(--border-strong);
+}
+
+.timeline-item {
+  position: relative;
+  transition: transform 0.2s ease;
+}
+.timeline-item:hover {
+  transform: translateX(3px);
+}
+
+.tl-dot {
+  position: absolute;
+  left: -1.15rem;
+  top: 6px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: var(--accent);
+  background: var(--text-primary);
+  border: 2px solid var(--bg-card);
 }
-.lang-color-dot[data-lang*="PHP"], .lang-color-dot[data-lang*="Blade"] { background-color: #8b5cf6; }
-.lang-color-dot[data-lang*="Python"] { background-color: #3b82f6; }
-.lang-color-dot[data-lang*="Vue"] { background-color: #10b981; }
+.timeline-item.is-current .tl-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 
-.repo-vis {
+.tl-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.tl-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 0.12rem;
+}
+
+/* CARD 2: FANNED STACK SHOWCASE */
+.stack-fan-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  overflow: hidden;
+}
+
+.fan-stage {
+  position: relative;
+  height: 158px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.2rem;
+}
+
+.fan-tile {
+  position: absolute;
+  width: 112px;
+  height: 126px;
+  border-radius: 16px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.14);
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.fan-left {
+  background: #18181b;
+  color: #f4f4f5;
+  transform: translateX(-54px) translateY(8px) rotate(-11deg);
+  z-index: 1;
+}
+.fan-center {
+  background: linear-gradient(155deg, #ec4899, #f472b6);
+  color: #ffffff;
+  width: 122px;
+  height: 136px;
+  transform: translateY(-2px) rotate(0deg);
+  z-index: 3;
+}
+.fan-right {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  transform: translateX(54px) translateY(8px) rotate(11deg);
+  z-index: 2;
+}
+
+.stack-fan-card:hover .fan-left {
+  transform: translateX(-68px) translateY(4px) rotate(-15deg);
+}
+.stack-fan-card:hover .fan-center {
+  transform: translateY(-8px) scale(1.04);
+}
+.stack-fan-card:hover .fan-right {
+  transform: translateX(68px) translateY(4px) rotate(15deg);
+}
+
+.fan-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.8;
+  letter-spacing: 0.05em;
+}
+.fan-main {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  line-height: 1.15;
+}
+.fan-sub-badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 2px 6px;
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.stack-fan-footer {
+  text-align: center;
+}
+.stack-fan-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.stack-fan-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+  transition: color 0.2s ease;
+}
+.stack-fan-link:hover {
+  color: var(--accent);
+}
+.orange-play-icon {
+  color: var(--accent);
+  font-size: 0.7rem;
+}
+
+/* CARD 3: CERTIFICATE SPOTLIGHT */
+.cert-spotlight-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.mini-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mini-pager-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+.mini-pager-btn:hover {
+  border-color: var(--accent);
+  transform: scale(1.06);
+}
+.mini-pager-count {
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
 }
 
-.repo-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.5rem;
-  line-height: 1.35;
-}
-
-.repo-desc {
-  font-size: 0.86rem;
-  color: var(--text-secondary);
-  line-height: 1.55;
-  flex: 1;
-  margin-bottom: 1.35rem;
-}
-
-.repo-card-footer {
+.cert-spotlight-body {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.repo-slug {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.btn-repo-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--accent);
-  transition: transform 0.15s ease;
-}
-.btn-repo-link:hover {
-  text-decoration: underline;
-}
-
-/* State Containers */
-.state-container {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 3rem;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex: 1;
   gap: 1rem;
 }
 
-.spinner-loader {
-  width: 32px;
-  height: 32px;
-  border: 3px solid var(--border-color);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* -------------------------------------------------------------------------
-   7. CONTACT SECTION
-   ------------------------------------------------------------------------- */
-.contact-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 2.5rem;
-}
-
-.contact-info-card, .contact-form-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 2.25rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.card-inner-title {
-  font-size: 1.25rem;
-  font-weight: 800;
+.cert-spot-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--text-primary);
-  margin-bottom: 0.65rem;
+}
+.cert-spot-issuer {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
 }
 
-.contact-intro {
-  font-size: 0.92rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 1.75rem;
-}
-
-.channel-items {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 1.75rem;
-}
-
-.channel-card {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 1rem;
-  background: var(--bg-subtle);
+.cert-book-preview {
+  width: 82%;
+  margin: 0 auto;
+  height: 112px;
+  border-radius: 14px 14px 0 0;
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-bottom: none;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+  display: flex;
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cert-spotlight-card:hover .cert-book-preview {
+  transform: translateY(-6px);
 }
 
-.channel-icon {
-  font-size: 1.25rem;
+.cert-book-spine {
+  width: 18px;
+  background: var(--accent);
   flex-shrink: 0;
 }
 
-.channel-meta {
-  flex: 1;
+.cert-book-face {
+  padding: 0.85rem 1rem;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
 }
-
-.channel-label {
-  font-size: 0.75rem;
-  font-weight: 600;
+.cert-book-year {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
-
-.channel-value, .channel-link {
-  font-size: 0.92rem;
+.cert-book-cat {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-primary);
 }
-
-.channel-link:hover {
+.cert-book-cta {
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--accent);
 }
 
-.btn-copy {
-  padding: 0.4rem 0.8rem;
-  font-size: 0.8rem;
+/* MID BENTO GRID (Location Map + Interactive Workflow) */
+.bento-mid-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.95fr;
+  gap: 1.15rem;
+}
+
+.map-card {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  min-height: 290px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.floating-map-tag {
+  position: relative;
+  z-index: 2;
+  margin: 1.25rem 0 0 1.25rem;
+}
+
+.stylized-map {
+  position: absolute;
+  inset: 0;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.map-pin-cluster {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-radar-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  animation: radar-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.map-pin-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 4px 12px var(--accent-glow);
+  position: relative;
+  z-index: 2;
+}
+
+.map-caption-bar {
+  position: relative;
+  z-index: 2;
+  margin: 0 1rem 1rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.map-caption-bar strong {
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+.map-caption-bar span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* HOW WORK / N8N BENTO CARD */
+.how-work-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sim-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.76rem;
   font-weight: 600;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.sim-pill-btn:hover,
+.sim-pill-btn.playing {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.sim-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: live-pulse 1.4s infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-glow);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.wf-progress-rail {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+.wf-progress-bar {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wf-step-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.wf-step-pill {
+  padding: 0.52rem 0.65rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  transition: all 0.15s ease;
-}
-.btn-copy:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.btn-copy.copied {
-  background: var(--accent-teal);
-  color: #ffffff;
-  border-color: var(--accent-teal);
-}
-
-.guarantee-card {
+  font-size: 0.78rem;
+  font-weight: 600;
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  background: var(--bg-subtle);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.2s ease;
 }
-
-.guarantee-icon {
-  font-size: 1.1rem;
-}
-
-.guarantee-text {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-.guarantee-text strong {
+.wf-step-pill:hover {
   color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.wf-step-pill.active {
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+  border-color: var(--btn-dark);
 }
 
-/* Form Controls */
-.inquiry-form {
+.wf-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.wf-stage-body {
   display: flex;
   flex-direction: column;
+  gap: 0.85rem;
+}
+
+.wf-stage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.wf-node-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.wf-stage-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.wf-stage-impact {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.wf-io-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.wf-code-card {
+  background: var(--bg-code);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.wf-code-head {
+  padding: 0.4rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #a1a1aa;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.wf-code-pre {
+  padding: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.48;
+  color: var(--text-code);
+  overflow-x: auto;
+}
+
+.panel-slide-enter-active,
+.panel-slide-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.panel-slide-enter-from {
+  opacity: 0;
+  transform: translateX(12px);
+}
+.panel-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+/* SECTION WRAPPER */
+.bento-section {
+  margin-top: 4rem;
+}
+
+.section-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.section-tag {
+  margin-bottom: 0.65rem;
+}
+
+.section-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1.18;
+}
+
+.bento-sub-heading {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 0.6rem;
+}
+
+.section-copy {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+}
+
+.underline-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.filter-capsule {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  gap: 2px;
+}
+
+.capsule-btn {
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+.capsule-btn:hover {
+  color: var(--text-primary);
+}
+.capsule-btn.active {
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+}
+
+.pill-search {
+  padding: 0.46rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  width: 195px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.pill-search:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* CURATED PROJECTS GRID */
+.projects-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 1.15rem;
+}
+
+.project-bento-card {
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.project-bento-card:hover {
+  transform: translateY(-4px);
+}
+
+.project-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mini-tag {
+  background: var(--bg-card);
+}
+.project-year {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.project-name {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 0.2rem;
+}
+
+.project-summary {
+  font-size: 0.87rem;
+  color: var(--text-secondary);
+  line-height: 1.52;
+  flex: 1;
+}
+
+.project-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.85rem;
+  margin-top: 0.35rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.project-slug {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.project-gh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.project-gh-pill:hover {
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+}
+.arrow-hop {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.project-gh-pill:hover .arrow-hop {
+  transform: translate(2px, -2px);
+}
+
+/* LIST TRANSITIONS */
+.card-list-enter-active {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--stagger, 0ms);
+}
+.card-list-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.card-list-enter-from,
+.card-list-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+/* SKILLS & ALL CERTIFICATES */
+.skills-certs-split {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.skills-pill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.skill-inner-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+.skill-inner-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.skill-inner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.skill-inner-top strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+.skill-inner-top span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--accent);
+}
+.skill-inner-card p {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.42;
+}
+
+.certs-mini-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.cert-list-tile {
+  width: 100%;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.05rem;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.cert-list-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-xs);
+}
+
+.cert-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.cert-tile-issuer {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.cert-tile-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.status-pending {
+  color: var(--status-warn);
+}
+.status-verified,
+.status-digital {
+  color: var(--status-ok);
+}
+
+.cert-tile-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
+}
+.cert-tile-foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.cert-tile-cue {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* CONTACT CARD */
+.contact-bento-card {
+  padding: 1.75rem;
+}
+
+.contact-bento-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.2fr;
+  gap: 2.25rem;
+  align-items: start;
+}
+
+.contact-intro-col .section-heading {
+  margin-top: 0.75rem;
+}
+
+.contact-quick-list {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.quick-channel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.qc-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+.qc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.qc-row strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+.qc-link {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.mini-copy-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+.mini-copy-pill.copied {
+  background: var(--btn-dark);
+  color: var(--btn-dark-ink);
+}
+
+.contact-form-inner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+.form-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.85rem;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
-
 .form-group label {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .form-control {
   width: 100%;
-  padding: 0.7rem 0.95rem;
+  padding: 0.6rem 0.85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-input);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 0.9rem;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-size: 0.88rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .form-control:focus {
+  outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
-}
-
-.select-control {
-  appearance: auto;
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .feedback-alert {
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 0.9rem;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 .feedback-alert.success {
-  background: var(--accent-teal-soft);
-  color: var(--accent-teal);
-  border: 1px solid var(--accent-teal-border);
+  background: var(--status-ok-soft);
+  color: var(--status-ok);
 }
 .feedback-alert.error {
   background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid var(--danger);
+}
+.alert-link {
+  font-weight: 700;
+  text-decoration: underline;
 }
 
-/* -------------------------------------------------------------------------
-   FOOTER
-   ------------------------------------------------------------------------- */
+/* STATE / EMPTY */
+.bento-state {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.empty-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  padding: 1rem 0;
+}
+
+.inline-text-action {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  width: fit-content;
+}
+.inline-text-action:hover {
+  text-decoration: underline;
+}
+.danger-text {
+  color: var(--danger);
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid var(--border-color);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* FOOTER */
 .site-footer {
   border-top: 1px solid var(--border-color);
-  background-color: var(--bg-surface);
-  padding: 2rem 1.5rem;
-  margin-top: auto;
+  padding: 1.5rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 
 .footer-inner {
-  max-width: 1200px;
+  max-width: 1000px;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-}
-
-.footer-brand {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.footer-brand strong {
-  color: var(--text-primary);
-}
-.footer-dot {
-  color: var(--text-muted);
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .footer-links {
@@ -2991,38 +3291,49 @@ export default {
   align-items: center;
   gap: 1.25rem;
 }
-
-.footer-anchor {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  transition: color 0.15s ease;
-}
-.footer-anchor:hover {
-  color: var(--accent);
+.footer-links a:hover {
+  color: var(--text-primary);
 }
 
-.btn-link-clean {
-  background: none;
-  border: none;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 0;
+/* MODALS */
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 0.22s ease;
+}
+.modal-enter-active .modal-box,
+.modal-leave-active .modal-box {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+.modal-enter-from .modal-box,
+.modal-leave-to .modal-box {
+  opacity: 0;
+  transform: scale(0.95) translateY(10px);
 }
 
-/* -------------------------------------------------------------------------
-   MODALS
-   ------------------------------------------------------------------------- */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.fade-slide-enter-from,
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-5px);
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(12, 12, 14, 0.55);
+  backdrop-filter: blur(5px);
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
 
 .modal-box {
@@ -3030,16 +3341,22 @@ export default {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   width: 100%;
-  max-width: 600px;
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
+  max-width: 520px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.admin-modal-box {
+  max-width: 720px;
+}
+.pin-modal-box {
+  max-width: 380px;
 }
 
 .modal-header {
-  padding: 1.35rem 1.75rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: flex-start;
@@ -3048,284 +3365,232 @@ export default {
 }
 
 .modal-kicker {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--accent);
-  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
 }
 
 .modal-title {
-  font-size: 1.35rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
   color: var(--text-primary);
-  margin-top: 0.2rem;
-  line-height: 1.3;
 }
 
-.modal-close-btn {
-  font-size: 1.25rem;
-  color: var(--text-muted);
+.modal-close {
   width: 32px;
   height: 32px;
-  display: flex;
+  border-radius: 50%;
+  color: var(--text-muted);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: all 0.15s ease;
 }
-.modal-close-btn:hover {
-  background: var(--bg-subtle);
+.modal-close:hover {
+  background: var(--bg-card);
   color: var(--text-primary);
 }
 
 .modal-body {
-  padding: 1.75rem;
+  padding: 1.5rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
+}
+
+.modal-kv-list {
+  border-top: 1px solid var(--border-color);
+}
+.modal-kv {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.86rem;
+}
+.modal-kv span {
+  color: var(--text-muted);
+}
+
+.modal-desc {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+.modal-note {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
 }
 
 .modal-footer {
-  padding: 1rem 1.75rem;
+  padding: 1rem 1.5rem;
   border-top: 1px solid var(--border-color);
-  background: var(--bg-subtle);
+  background: var(--bg-card);
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
 }
+.modal-footer.between {
+  justify-content: space-between;
+  align-items: center;
+}
 
-.modal-specs {
+/* ADMIN EXTRAS */
+.admin-tab-strip {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+  padding: 0 1.5rem;
+  gap: 1.5rem;
+}
+.admin-tab-btn {
+  padding: 0.8rem 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+}
+.admin-tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.admin-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.admin-hint {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  max-width: 48ch;
+}
+
+.repo-curation-list {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1rem;
+  gap: 0.5rem;
 }
-
-.spec-row {
+.curation-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  background: var(--bg-page);
+}
+.curation-row.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.curation-row input {
+  margin-top: 0.25rem;
+  accent-color: var(--accent);
+}
+.curation-name {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.88rem;
 }
-
-.row-label {
+.curation-lang {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
-
-.row-value {
-  color: var(--text-primary);
-}
-
-.modal-note-box {
-  background: var(--bg-subtle);
-  border-radius: var(--radius-md);
-  padding: 1.25rem;
-  border-left: 3px solid var(--accent);
-}
-
-.note-heading {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.4rem;
-}
-
-.note-text {
-  font-size: 0.88rem;
+.curation-desc {
+  font-size: 0.78rem;
   color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 0.4rem;
+  margin-top: 0.15rem;
 }
 
-.note-subtext {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.file-pending-box {
-  background: var(--bg-subtle);
-  padding: 1rem;
+.admin-cert-form {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  border: 1px dashed var(--border-color);
-  text-align: center;
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
 }
-
-.pending-tag {
-  display: inline-block;
-  font-weight: 700;
-  color: var(--accent-amber);
-  margin-bottom: 0.25rem;
-}
-
-/* Admin Modal Specifics */
-.admin-modal-box {
-  max-width: 800px;
-}
-
-.admin-lead-text {
+.admin-subhead {
   font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
-.admin-card-section {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.35rem;
-}
-
-.admin-section-title {
-  font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 1rem;
 }
-
-.form-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-.form-grid-3 {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 1rem;
-}
-
-.admin-submit-row {
+.admin-cert-list {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 0.5rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
 }
-
-.table-heading-row {
+.admin-cert-row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
 }
-
-.table-wrapper {
-  overflow-x: auto;
-}
-
-.admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-
-.admin-table th, .admin-table td {
-  padding: 0.65rem 0.75rem;
-  text-align: left;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.admin-table th {
+.admin-cert-meta {
+  font-size: 0.76rem;
   color: var(--text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.75rem;
 }
-
 .btn-delete {
   color: var(--danger);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
 }
-.btn-delete:hover {
-  background: var(--danger-soft);
-}
-
-.admin-footer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.btn-logout {
-  color: var(--danger);
-}
-
-/* PIN Modal Specifics */
-.pin-modal-box {
-  max-width: 440px;
-}
-
-.pin-hint-text {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
 .pin-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  gap: 0.65rem;
 }
 
-/* -------------------------------------------------------------------------
-   RESPONSIVE BREAKPOINTS
-   ------------------------------------------------------------------------- */
-@media (max-width: 1024px) {
-  .hero-grid {
+/* RESPONSIVE */
+@media (max-width: 920px) {
+  .bento-top-grid,
+  .bento-mid-grid,
+  .skills-certs-split,
+  .contact-bento-grid {
     grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-  .skills-grid, .cert-grid, .repos-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .step-navigator {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 768px) {
-  .desktop-nav {
-    display: none;
+@media (max-width: 680px) {
+  .page-container {
+    padding: 1rem 1rem 4rem;
   }
-  .mobile-menu-btn {
-    display: flex;
+
+  .hero-section {
+    padding: 1.25rem 0 2.5rem;
   }
-  .mobile-nav {
-    display: flex;
-  }
-  .hero-heading {
-    font-size: 2.15rem;
-  }
-  .code-comparison-grid {
+
+  .projects-bento-grid,
+  .skills-pill-grid,
+  .wf-io-pair,
+  .form-row-2,
+  .form-row-3 {
     grid-template-columns: 1fr;
   }
-  .skills-grid, .cert-grid, .repos-grid {
-    grid-template-columns: 1fr;
+
+  .wf-step-pills {
+    grid-template-columns: repeat(2, 1fr);
   }
-  .contact-grid {
-    grid-template-columns: 1fr;
+
+  .pill-search {
+    width: 100%;
   }
-  .form-grid-2, .form-grid-3 {
-    grid-template-columns: 1fr;
-  }
-  .footer-inner {
-    flex-direction: column;
-    text-align: center;
-  }
-  .header-inner {
-    padding: 0.75rem 1rem;
-  }
-  .content-wrapper {
-    padding: 2rem 1rem 4rem 1rem;
+
+  .header-email-link {
+    font-size: 0.8rem;
   }
 }
 </style>
