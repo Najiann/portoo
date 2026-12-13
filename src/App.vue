@@ -556,6 +556,18 @@
                 </div>
 
                 <div class="quick-channel">
+                  <span class="qc-label">LinkedIn</span>
+                  <a
+                    href="https://www.linkedin.com/in/jiannala"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="qc-link"
+                  >
+                    linkedin.com/in/jiannala ↗
+                  </a>
+                </div>
+
+                <div class="quick-channel">
                   <span class="qc-label">GitHub</span>
                   <a
                     href="https://github.com/Najiann"
@@ -647,6 +659,8 @@
       <div class="footer-inner">
         <span>Jihan Aulia · S1 Informatika Universitas Nusa Mandiri</span>
         <div class="footer-links">
+          <a href="https://www.linkedin.com/in/jiannala" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          <a href="https://github.com/Najiann" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           <a href="#">Ke Atas ↑</a>
           <button v-if="isAdminAuthorized" @click="openAdminModal" class="inline-text-action">Panel Admin</button>
         </div>
@@ -819,7 +833,7 @@
 
               <div class="admin-bar-head">
                 <button @click="saveProfileAvatarUrl" type="button" class="btn-pill-dark btn-sm-pill">Simpan URL</button>
-                <button @click="resetProfileAvatar" type="button" class="btn-pill-outline">Pakai Foto GitHub</button>
+                <button @click="resetProfileAvatar" type="button" class="btn-pill-outline">Sinkronkan Foto GitHub</button>
               </div>
             </div>
           </div>
@@ -1094,7 +1108,7 @@ const DEFAULT_CERTIFICATES = [
   }
 ];
 
-const DEFAULT_AVATAR_URL = 'https://avatars.githubusercontent.com/u/139132392?v=4'
+const DEFAULT_AVATAR_URL = 'https://github.com/Najiann.png'
 
 export default {
   name: 'App',
@@ -1293,6 +1307,7 @@ export default {
   mounted() {
     this.initTheme()
     this.loadProfileAvatar()
+    this.fetchGithubProfile()
     this.checkAdminAccess()
     this.loadFeaturedReposPreference()
     this.loadCertificates()
@@ -1457,7 +1472,7 @@ export default {
       localStorage.setItem('jihan_portfolio_theme_v2', this.currentTheme)
     },
 
-    // Profile Avatar (Discord / Custom PFP)
+    // Profile Avatar (Auto-sync with GitHub + Optional Custom Override)
     loadProfileAvatar() {
       try {
         const saved = localStorage.getItem('jihan_custom_pfp')
@@ -1473,6 +1488,22 @@ export default {
         console.warn('Gagal memuat foto profil:', e)
       }
       this.profileAvatarUrl = DEFAULT_AVATAR_URL
+    },
+    async fetchGithubProfile() {
+      try {
+        const hasCustom = localStorage.getItem('jihan_custom_pfp')
+        if (hasCustom && hasCustom.trim()) return
+
+        const response = await fetch('https://api.github.com/users/Najiann')
+        if (!response.ok) return
+        const data = await response.json()
+        if (data && data.avatar_url) {
+          this.profileAvatarUrl = data.avatar_url
+          this.avatarFailed = false
+        }
+      } catch (e) {
+        console.warn('Menggunakan tautan langsung foto GitHub:', e)
+      }
     },
     saveProfileAvatarUrl() {
       const url = this.avatarUrlInput.trim()
@@ -1507,6 +1538,7 @@ export default {
       this.avatarUrlInput = ''
       this.avatarFailed = false
       localStorage.removeItem('jihan_custom_pfp')
+      this.fetchGithubProfile()
     },
 
     // GitHub Curation Management
